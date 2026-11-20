@@ -1,19 +1,23 @@
+using System;
 using System.Numerics;
+using NaughtyAttributes;
 using UnityEditor.PackageManager.UI;
 using UnityEngine;
+using Vector3 = UnityEngine.Vector3;
 
 public class MarchingCubes : MonoBehaviour
 {
     public Vector3Int GridSize = new Vector3Int(8, 8, 8);
     public MeshMaker MeshMaker;
     
-    private SamplePoints[,,] _samplePoints;
+    [ReadOnly] public float[,,] _samplePoints;
+    [Range(0, 1)] public float VisibilityThreshold = 0.5f;
 
-    class SamplePoints
+    public class SamplePoint
     {
-        private float meshValue;
+        public float meshValue;
 
-        public SamplePoints()
+        public SamplePoint()
         {
             meshValue = 0.0f;
         }
@@ -41,13 +45,62 @@ public class MarchingCubes : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        CreateGrid();
     }
 
     public void CreateGrid()
     {
-        _samplePoints = new SamplePoints[GridSize.x + 1, GridSize.y + 1, GridSize.z + 1];
+        _samplePoints = new float[GridSize.x + 1, GridSize.y + 1, GridSize.z + 1];
+        
+        for (int x = 0; x < _samplePoints.GetLength(0); x++)
+        {
+            for (int y = 0; y < _samplePoints.GetLength(1); y++)
+            {
+                for (int z = 0; z < _samplePoints.GetLength(2); z++)
+                {
+                    _samplePoints[x, y, z] = Get3DNoise(x, y, z);
+                }
+            }
+        }
     }
     
-    
+    private float Get3DNoise(int x, int y, int z)
+    {
+        float a = (float)x / _samplePoints.GetLength(0);
+        float b = (float)y / _samplePoints.GetLength(1);
+        float c = (float)z / _samplePoints.GetLength(2);
+        
+        float value = Mathf.PerlinNoise(a, b) + Mathf.PerlinNoise(a, c) + Mathf.PerlinNoise(b, c);
+        return value / 3;
+    }
+
+    public void MarchCube(int x, int y, int z)
+    {
+        
+    }
+
+    void OnDrawGizmos()
+    {
+        if (_samplePoints == null)
+        {
+            CreateGrid();
+        }
+        
+        Gizmos.color = Color.white;
+        for (int x = 0; x < _samplePoints.GetLength(0); x++)
+        {
+            for (int y = 0; y < _samplePoints.GetLength(1); y++)
+            {
+                for (int z = 0; z < _samplePoints.GetLength(2); z++)
+                {
+                    float v = _samplePoints[x, y, z];
+                    if (v > VisibilityThreshold)
+                    {
+                        Gizmos.color = Color.Lerp(Color.black, Color.white, v);
+                        Gizmos.DrawSphere(new Vector3(x, y, z), 0.1f);
+                    }
+                }
+            }
+        }
+    }
 }
