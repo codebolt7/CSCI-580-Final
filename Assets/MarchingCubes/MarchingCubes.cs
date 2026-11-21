@@ -22,27 +22,23 @@ public class MarchingCubes : MonoBehaviour
             meshValue = 0.0f;
         }
     }
-
-    class Voxel
-    {
-        // Constants from https://gameidea.org/2023/12/12/marching-cubes-algorithm/
-
-        private static readonly Vector2Int[] Edges = new Vector2Int[] {
-            new Vector2Int(0, 1), new Vector2Int(1, 2), new Vector2Int(2, 3),
-            new Vector2Int(3, 0), new Vector2Int(4, 5), new Vector2Int(5, 6),
-            new Vector2Int(6, 7), new Vector2Int(7, 4), new Vector2Int(0, 4),
-            new Vector2Int(1, 5), new Vector2Int(2, 6), new Vector2Int(3, 7),
-        };
-
-        private static readonly Vector3Int[] Points = new Vector3Int[] {
-            new Vector3Int(0, 0, 0), new Vector3Int(0, 0, 1),
-            new Vector3Int(1, 0, 1), new Vector3Int(1, 0, 0),
-            new Vector3Int(0, 1, 0), new Vector3Int(0, 1, 1),
-            new Vector3Int(1, 1, 1), new Vector3Int(1, 1, 0),
-        };
-    }
     
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    // Triangulation Table from https://gist.github.com/dwilliamson/c041e3454a713e58baf6e4f8e5fffecd
+    private Vector3Int[] vertexPositions = new Vector3Int[]
+    {
+        new Vector3Int(0, 0, 0), new Vector3Int(1, 0, 0), new Vector3Int(0, 1, 0), new Vector3Int(1, 1, 0),
+        new Vector3Int(0, 0, 1), new Vector3Int(1, 0, 1), new Vector3Int(0, 1, 1), new Vector3Int(1, 1, 1),
+    };
+
+    private Vector2Int[] edges = new Vector2Int[]
+    {
+        new Vector2Int(0, 1), new Vector2Int(1, 3), new Vector2Int(3, 2), 
+        new Vector2Int(2, 0), new Vector2Int(4, 5), new Vector2Int(5, 7), 
+        new Vector2Int(7, 6), new Vector2Int(6, 4), new Vector2Int(0, 4), 
+        new Vector2Int(1, 5), new Vector2Int(3, 7), new Vector2Int(2, 6), 
+    };
+    
+    
     void Start()
     {
         CreateGrid();
@@ -76,7 +72,79 @@ public class MarchingCubes : MonoBehaviour
 
     public void MarchCube(int x, int y, int z)
     {
+        GetCubeValues(x, y, z, out float[] values, out Vector3[] positions);
+        int triangulationIndex = 0;
+	    
+        for (int v = 0; v < values.Length; v++)
+        {
+            if (values[v] >= VisibilityThreshold)
+            {
+                triangulationIndex += (int)Mathf.Pow(2, v);
+
+                float t = Mathf.InverseLerp(VisibilityThreshold, 1.0f, values[v]);
+                Gizmos.color = Color.Lerp(Color.black, Color.white, t);
+                Gizmos.DrawSphere(positions[v], 0.1f);
+            }
+            else
+            {
+                Gizmos.color = Color.black;
+                Gizmos.DrawWireSphere(positions[v], 0.1f);
+            }
+        }
+		
+        List<int> triangulation = TriangleTable[triangulationIndex];
+        for (int i = 0; i < triangulation.Count; i += 3)
+        {
+            if (triangulation[i] < 0) break;
+			
+            Gizmos.color = new Color(0, 1, 0, 0.25f);
+            Vector3 pointA = GetPointFromEdge(triangulation[i]);
+            Vector3 pointB = GetPointFromEdge(triangulation[i + 1]);
+            Vector3 pointC = GetPointFromEdge(triangulation[i + 2]);
+			
+            Gizmos.color = Color.green;
+            Gizmos.DrawWireSphere(pointA, 0.025f);
+            Gizmos.DrawWireSphere(pointB, 0.025f);
+            Gizmos.DrawWireSphere(pointC, 0.025f);
+
+            Gizmos.DrawLine(pointA, pointB);
+            Gizmos.DrawLine(pointB, pointC);
+            Gizmos.DrawLine(pointC, pointA);
+        }
+    }
+
+    private void GetCubeValues(int x, int y, int z, out float[] values, out Vector3[] positions)
+    {
+        values = new float[8];
+        positions = new Vector3[8];
+        for (int i = 0; i < values.Length; i++)
+        {
+            positions[i] = new Vector3(x + vertexPositions[i].x, y + vertexPositions[i].y, z + vertexPositions[i].z);
+            values[i] = _samplePoints[(int)positions[i].x, (int)positions[i].y, (int)positions[i].z];
+        }
+    }
+
+    private Vector3 GetPointFromEdge(int edge)
+    {
+        int p0 = edges[edge].x;
+        int p1 = edges[edge].y;
+	    
+        Gizmos.DrawLine(vertexPositions[p0], vertexPositions[p1]);
+	    
+        Vector3 pointA = vertexPositions[p0];
+        Vector3 pointB = vertexPositions[p1];
         
+        // TODO: Figure out how to get values back
+        float valueA = 0;// Verticies[p0];
+        float valueB = 1;// Verticies[p1];
+
+        float t = (valueA + valueB) / 2;
+        if (valueA < valueB)
+        {
+            t = 1.0f - t;
+        }
+	    
+        return Vector3.Lerp(pointA, pointB, t);
     }
 
     void OnDrawGizmos()

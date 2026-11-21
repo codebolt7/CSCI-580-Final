@@ -345,10 +345,6 @@ public class SingleCube : MonoBehaviour
 	    {
 		    t = 1.0f - t;
 	    }
-	    if (t > 0.5f)
-	    {
-		    Debug.Log($"valueA: [{valueA}] valueB [{valueB}]");
-	    }
 	    
 	    return Vector3.Lerp(pointA, pointB, t);
     }
