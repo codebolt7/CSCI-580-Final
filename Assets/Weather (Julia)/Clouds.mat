@@ -31,11 +31,12 @@ Material:
     m_Floats:
     - ExtinctionCoefficient: 2
     - _Absorption: 1.05
-    - _CloudThreshold: 0.64
-    - _DensityMultiplier: 23
-    - _ExtinctionCoefficient: 0.49
+    - _CloudScale: 5.43
+    - _CloudThreshold: 0.6
+    - _DensityMultiplier: 0.63
+    - _ExtinctionCoefficient: 8.21
     - _MaxSteps: 100
-    - _StepSize: 0.06
+    - _StepSize: 0.02
     m_Colors:
     - _CloudColor: {r: 1, g: 1, b: 1, a: 1}
     - _WindSpeed: {r: 0.25, g: 0, b: 0.25, a: 1}

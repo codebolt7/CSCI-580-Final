@@ -6,9 +6,9 @@ Shader "Custom/Clouds"
         _CloudColor ("Cloud Color", Color) = (1, 1, 1, 1)
         _WindSpeed ("Wind Speed", Vector) = (0,0,0)
         
+        _CloudScale ("Cloud Scale", Float) = 10.0
         _CloudThreshold ("Cloud Threshold", Float) = 0.5
         _ExtinctionCoefficient ("ExtinctionCoefficient", Float) = 2.0
-        _DensityMultiplier ("Density Multiplier", Float) = 1.0
         
         _StepSize ("Step Size", Float) = 0.02
         _MaxSteps ("Max Steps", Int) = 200
@@ -46,9 +46,9 @@ Shader "Custom/Clouds"
                 float4 _CloudColor;
                 float3 _WindSpeed;
             
+                float _CloudScale;
                 float _CloudThreshold;
                 float _ExtinctionCoefficient;
-                float _DensityMultiplier;
             
                 float _StepSize;
                 float _MaxSteps;
@@ -115,12 +115,11 @@ Shader "Custom/Clouds"
                     if (distance >= t1 || transmittance < 0.01) break;
 
                     float3 position = rayOrigin + rayDir * distance;
-                    float3 uv = position + 0.5; // to tex coords ([0,1] range)
+                    float3 uv = TransformObjectToWorld(position) / _CloudScale; // maintain texture scale (independent of object scale), rescale
                     uv += (_WindSpeed * _Time.x);   // scrolling texture
                     
                     float density = SAMPLE_TEXTURE3D(_DensityTexture,sampler_DensityTexture,uv).r;
                     density = max(0.0, density - _CloudThreshold);
-                    density *= _DensityMultiplier;
 
                     // beer-lammie
                     float transmittance_delta = exp(-density * _ExtinctionCoefficient * _StepSize);
