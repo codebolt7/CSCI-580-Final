@@ -4,6 +4,7 @@ Shader "Custom/Clouds"
     {
         _DensityTexture ("Density Texture", 3D) = "" {}
         _CloudColor ("Cloud Color", Color) = (1, 1, 1, 1)
+        _WindSpeed ("Wind Speed", Vector) = (0,0,0)
         
         _CloudThreshold ("Cloud Threshold", Float) = 0.5
         _ExtinctionCoefficient ("ExtinctionCoefficient", Float) = 2.0
@@ -43,6 +44,7 @@ Shader "Custom/Clouds"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _CloudColor;
+                float3 _WindSpeed;
             
                 float _CloudThreshold;
                 float _ExtinctionCoefficient;
@@ -114,6 +116,7 @@ Shader "Custom/Clouds"
 
                     float3 position = rayOrigin + rayDir * distance;
                     float3 uv = position + 0.5; // to tex coords ([0,1] range)
+                    uv += (_WindSpeed * _Time.x);   // scrolling texture
                     
                     float density = SAMPLE_TEXTURE3D(_DensityTexture,sampler_DensityTexture,uv).r;
                     density = max(0.0, density - _CloudThreshold);
