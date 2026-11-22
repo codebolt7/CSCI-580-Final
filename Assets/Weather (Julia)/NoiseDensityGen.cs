@@ -7,13 +7,26 @@ public class NoiseDensityGen : MonoBehaviour
     [SerializeField] private int gradientGridSize = 5;
     private Vector3[,,] _gradientGrid;
     
+    [Header("Material Parameters")]
+    [SerializeField] private Material cloudMat;
+    [SerializeField] private int textureSize = 100;
+    private Texture3D _densityTexture;
+
     [Header("Generation Testing")]
+    [SerializeField] private bool regenerate = false;
     [SerializeField] private bool useSeed = true;
     [SerializeField] private int seed = 35;
 
     private void Start()
     {
+        CreateClouds();
+    }
+
+    private void CreateClouds()
+    {
         GenerateDensityGrid();
+        _densityTexture = CreatePerlinTex();
+        cloudMat.SetTexture("_DensityTexture", _densityTexture);
     }
 
     private void GenerateDensityGrid()
@@ -105,5 +118,41 @@ public class NoiseDensityGen : MonoBehaviour
         float h = Vector3.Dot(GetGradient(x1, y1, z1), p - Vector3.one);
         
         return Trilerp(a, b, c, d, e, f, g, h, Fade(dx), Fade(dy), Fade(dz));
+    }
+
+    private Texture3D CreatePerlinTex()
+    {
+        Texture3D densityTexture = new(textureSize, textureSize, textureSize, TextureFormat.RFloat, false);
+        
+        float[] densityValues = new float[textureSize * textureSize * textureSize];
+
+        for (int z = 0; z < textureSize; z++)
+        {
+            for (int y = 0; y < textureSize; y++)
+            {
+                for (int x = 0; x < textureSize; x++)
+                {
+                    float scale = (float)gradientGridSize / textureSize;
+                    float noise = (GetPerlin(x * scale, y * scale, z * scale) + 1) / 2;
+                    int index = x + y * textureSize + z * textureSize * textureSize;
+                    densityValues[index] = noise;
+                }
+            }
+        }
+        densityTexture.wrapMode = TextureWrapMode.Repeat;
+        densityTexture.filterMode = FilterMode.Bilinear;
+        densityTexture.SetPixelData(densityValues, 0);
+        densityTexture.Apply();
+        
+        return densityTexture;
+    }
+
+    private void OnValidate()
+    {
+        if (regenerate)
+        {
+            regenerate = false;
+            CreateClouds();
+        }
     }
 }
