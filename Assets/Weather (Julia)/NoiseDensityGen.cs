@@ -7,18 +7,26 @@ public class NoiseDensityGen : MonoBehaviour
     [SerializeField] private int gradientGridSize = 5;
     private Vector3[,,] _gradientGrid;
     
-    [Header("Mesh Parameters")]
+    [Header("Material Parameters")]
+    [SerializeField] private Material cloudMat;
     [SerializeField] private int textureSize = 100;
     private Texture3D _densityTexture;
-    
+
     [Header("Generation Testing")]
+    [SerializeField] private bool regenerate = false;
     [SerializeField] private bool useSeed = true;
     [SerializeField] private int seed = 35;
 
     private void Start()
     {
+        CreateClouds();
+    }
+
+    private void CreateClouds()
+    {
         GenerateDensityGrid();
         _densityTexture = CreatePerlinTex();
+        cloudMat.SetTexture("_DensityTexture", _densityTexture);
     }
 
     private void GenerateDensityGrid()
@@ -137,5 +145,14 @@ public class NoiseDensityGen : MonoBehaviour
         densityTexture.Apply();
         
         return densityTexture;
+    }
+
+    private void OnValidate()
+    {
+        if (regenerate)
+        {
+            regenerate = false;
+            CreateClouds();
+        }
     }
 }
