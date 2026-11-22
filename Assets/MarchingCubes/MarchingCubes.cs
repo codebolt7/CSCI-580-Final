@@ -14,6 +14,11 @@ public class MarchingCubes : MonoBehaviour
     [ReadOnly] public float[,,] _samplePoints;
     [Range(0, 1)] public float VisibilityThreshold = 0.5f;
 
+    [Header("Debug Gizmos")] 
+    [SerializeField] private bool showHiddenSamples = false;
+    [SerializeField] private bool showVisibleSamples = false;
+    [SerializeField] private bool showGridLines = false;
+
     public class SamplePoint
     {
         public float meshValue;
@@ -25,13 +30,13 @@ public class MarchingCubes : MonoBehaviour
     }
     
     // Triangulation Table from https://gist.github.com/dwilliamson/c041e3454a713e58baf6e4f8e5fffecd
-    private Vector3Int[] vertexPositions = new Vector3Int[]
+    private static Vector3Int[] VertexPositions = new Vector3Int[]
     {
         new Vector3Int(0, 0, 0), new Vector3Int(1, 0, 0), new Vector3Int(0, 1, 0), new Vector3Int(1, 1, 0),
         new Vector3Int(0, 0, 1), new Vector3Int(1, 0, 1), new Vector3Int(0, 1, 1), new Vector3Int(1, 1, 1),
     };
 
-    private Vector2Int[] edges = new Vector2Int[]
+    private static Vector2Int[] Edges = new Vector2Int[]
     {
         new Vector2Int(0, 1), new Vector2Int(1, 3), new Vector2Int(3, 2), 
         new Vector2Int(2, 0), new Vector2Int(4, 5), new Vector2Int(5, 7), 
@@ -39,7 +44,7 @@ public class MarchingCubes : MonoBehaviour
         new Vector2Int(1, 5), new Vector2Int(3, 7), new Vector2Int(2, 6), 
     };
     
-    private List<int>[] TriangleTable = new List<int>[]
+    private static List<int>[] TriangleTable = new List<int>[]
     {
 	    new() { -1 },
 		new() { 0, 3, 8, -1 },
@@ -305,6 +310,25 @@ public class MarchingCubes : MonoBehaviour
         CreateGrid();
     }
 
+    public void SetSamplePointGrid(float[,,] samplePoints)
+    {
+	    GridSize = new Vector3Int(
+				samplePoints.GetLength(0), 
+				samplePoints.GetLength(1), 
+				samplePoints.GetLength(2));
+	    _samplePoints = samplePoints;
+    }
+
+    public void SetSamplePoint(Vector3Int indexes, float value)
+    {
+	    SetSamplePoint(indexes.x, indexes.y, indexes.z, value);
+    }
+
+    public void SetSamplePoint(int x, int y, int z, float value)
+    {
+	    _samplePoints[x, y, z] = value;
+    }
+
     public void CreateGrid()
     {
         _samplePoints = new float[GridSize.x + 1, GridSize.y + 1, GridSize.z + 1];
@@ -320,6 +344,21 @@ public class MarchingCubes : MonoBehaviour
             }
         }
     }
+
+    [Button]
+    private void UpdateGrid()
+    {
+	    for (int x = 0; x < _samplePoints.GetLength(0); x++)
+	    {
+		    for (int y = 0; y < _samplePoints.GetLength(1); y++)
+		    {
+			    for (int z = 0; z < _samplePoints.GetLength(2); z++)
+			    {
+				    _samplePoints[x, y, z] = Get3DNoise(x, y, z);
+			    }
+		    }
+	    }
+    }
     
     private float Get3DNoise(int x, int y, int z)
     {
@@ -331,7 +370,7 @@ public class MarchingCubes : MonoBehaviour
         return value / 3;
     }
 
-    public void MarchCube(int x, int y, int z)
+    private void MarchCube(int x, int y, int z)
     {
         GetCubeValues(x, y, z, out float[] values, out Vector3[] positions);
         int triangulationIndex = 0;
@@ -342,11 +381,14 @@ public class MarchingCubes : MonoBehaviour
             {
                 triangulationIndex += (int)Mathf.Pow(2, v);
 
-                float t = Mathf.InverseLerp(VisibilityThreshold, 1.0f, values[v]);
-                Gizmos.color = Color.Lerp(Color.black, Color.white, t);
-                Gizmos.DrawSphere(positions[v], 0.1f);
+                if (showVisibleSamples)
+                {
+	                float t = Mathf.InverseLerp(VisibilityThreshold, 1.0f, values[v]);
+	                Gizmos.color = Color.Lerp(Color.black, Color.white, t);
+	                Gizmos.DrawSphere(positions[v], 0.1f);
+                }
             }
-            else
+            else if (showHiddenSamples)
             {
                 Gizmos.color = Color.black;
                 Gizmos.DrawWireSphere(positions[v], 0.1f);
@@ -359,9 +401,9 @@ public class MarchingCubes : MonoBehaviour
             if (triangulation[i] < 0) break;
 			
             Gizmos.color = new Color(0, 1, 0, 0.25f);
-            Vector3 pointA = GetPointFromEdge(triangulation[i]);
-            Vector3 pointB = GetPointFromEdge(triangulation[i + 1]);
-            Vector3 pointC = GetPointFromEdge(triangulation[i + 2]);
+            Vector3 pointA = GetPointFromEdge(values, positions, triangulation[i]);
+            Vector3 pointB = GetPointFromEdge(values, positions, triangulation[i + 1]);
+            Vector3 pointC = GetPointFromEdge(values, positions, triangulation[i + 2]);
 			
             Gizmos.color = Color.green;
             Gizmos.DrawWireSphere(pointA, 0.025f);
@@ -380,24 +422,27 @@ public class MarchingCubes : MonoBehaviour
         positions = new Vector3[8];
         for (int i = 0; i < values.Length; i++)
         {
-            positions[i] = new Vector3(x + vertexPositions[i].x, y + vertexPositions[i].y, z + vertexPositions[i].z);
+            positions[i] = new Vector3(x + VertexPositions[i].x, y + VertexPositions[i].y, z + VertexPositions[i].z);
             values[i] = _samplePoints[(int)positions[i].x, (int)positions[i].y, (int)positions[i].z];
         }
     }
 
-    private Vector3 GetPointFromEdge(int edge)
+    private Vector3 GetPointFromEdge(float[] vertexValues, Vector3[] vertexPositions, int edgeIndex)
     {
-        int p0 = edges[edge].x;
-        int p1 = edges[edge].y;
-	    
-        Gizmos.DrawLine(vertexPositions[p0], vertexPositions[p1]);
+        int p0 = Edges[edgeIndex].x;
+        int p1 = Edges[edgeIndex].y;
+
+        if (showGridLines)
+        {
+	        Gizmos.DrawLine(vertexPositions[p0], vertexPositions[p1]);
+        }
 	    
         Vector3 pointA = vertexPositions[p0];
         Vector3 pointB = vertexPositions[p1];
         
         // TODO: Figure out how to get values back
-        float valueA = 0;// Verticies[p0];
-        float valueB = 1;// Verticies[p1];
+        float valueA = vertexValues[p0];
+        float valueB = vertexValues[p1];
 
         float t = (valueA + valueB) / 2;
         if (valueA < valueB)
@@ -423,13 +468,19 @@ public class MarchingCubes : MonoBehaviour
                 for (int z = 0; z < _samplePoints.GetLength(2); z++)
                 {
                     float v = _samplePoints[x, y, z];
-                    if (v > VisibilityThreshold)
-                    {
-                        Gizmos.color = Color.Lerp(Color.black, Color.white, v);
-                        Gizmos.DrawSphere(new Vector3(x, y, z), 0.1f);
-                    }
                 }
             }
+        }
+
+        for (int x = 0; x < GridSize.x; x++)
+        {
+	        for (int y = 0; y < GridSize.y; y++)
+	        {
+		        for (int z = 0; z < GridSize.z; z++)
+		        {
+			        MarchCube(x, y, z);
+		        }
+	        }
         }
     }
 }
