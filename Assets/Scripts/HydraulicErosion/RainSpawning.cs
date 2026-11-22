@@ -9,6 +9,7 @@ namespace HydraulicErosion
     {
         //sample rain spawning
         //TODO: right now this uses unity default physics, might not be necessary after integrating with marching cubes
+        //TODO: use object pooling? to improve performance
 
         public GameObject rainParticle;
         public int maxRainParticles;
