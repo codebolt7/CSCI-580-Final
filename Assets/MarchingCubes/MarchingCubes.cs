@@ -329,6 +329,44 @@ public class MarchingCubes : MonoBehaviour
     {
 	    _samplePoints[x, y, z] = value;
     }
+	
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="position">Position in between the sample points</param>
+    /// <param name="value">Total value that will be added onto the sample points</param>
+    public void AddToSamplePoints(Vector3 position, float value)
+    {
+	    Vector3Int[] points =
+	    {
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 0, 0)),
+		    GetRoundedSamplePoint(position, new Vector3Int(1, 0, 0)),
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 1, 0)),
+		    GetRoundedSamplePoint(position, new Vector3Int(1, 1, 0)),
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 0, 1)),
+		    GetRoundedSamplePoint(position, new Vector3Int(1, 0, 1)),
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 1, 1)),
+		    GetRoundedSamplePoint(position, new Vector3Int(1, 1, 1)),
+	    };
+	    
+	    // TODO: Have this value be more exact and lerp depending on where it rests between the space
+	    foreach (Vector3Int point in points)
+	    {
+		    float newSample = _samplePoints[point.x, point.y, point.z] + value / 8f; 
+		    _samplePoints[point.x, point.y, point.z] = Mathf.Clamp(newSample, 0f, 1f);
+	    }
+
+	    UpdateMesh();
+    }
+
+    private Vector3Int GetRoundedSamplePoint(Vector3 position, Vector3Int roundIndex)
+    {
+	    return new Vector3Int(
+		    roundIndex.x <= 0 ? Mathf.FloorToInt(position.x) : Mathf.CeilToInt(position.x),
+		    roundIndex.x <= 0 ? Mathf.FloorToInt(position.y) : Mathf.CeilToInt(position.y),
+		    roundIndex.x <= 0 ? Mathf.FloorToInt(position.z) : Mathf.CeilToInt(position.z)
+	    );
+    }
 
     [Button]
     private void GenerateSamplePoints()
