@@ -284,6 +284,18 @@ public class SingleCube : MonoBehaviour
 		new() { 8, 3, 0, -1 },
 		new() { -1 },
 	};
+    
+    public Vector3[] GetVertexPositions()
+    {
+	    return vertexPositions;
+    }
+
+    public void UpdateVertex(int vertex, float newValue)
+    {
+	    Verticies[vertex] = newValue;
+	    //TODO: refactor to only update the necessary vertex
+	    OnDrawGizmos();
+    }
 
     private void OnDrawGizmos()
     {

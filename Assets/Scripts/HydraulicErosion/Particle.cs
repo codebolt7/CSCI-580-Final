@@ -8,12 +8,15 @@ namespace HydraulicErosion
         public RainSpawning rainSpawner;
 
         private Rigidbody particleRigidBody;
-        private GameObject lastHitCube;
+        private GameObject lastHitCubeObject;
+        private SingleCube lastHitMarchingCube;
         
         private bool hasSediment;
         private float particleLifetimeRemainingInSeconds = 5.0f;
         private float erosionSpeed = 10.0f;
+        private float erosionStrength = 0.1f; 
         private float depositSpeed = 2.0f;
+        private float depositStrength = 0.1f;
 
         private void Start()
         {
@@ -35,7 +38,8 @@ namespace HydraulicErosion
         {
             if (other.gameObject.CompareTag("MarchingCube"))
             {
-                lastHitCube = other.gameObject;
+                lastHitCubeObject = other.gameObject;
+                lastHitMarchingCube = other.gameObject.GetComponent<SingleCube>();
                 if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed)
                 {
                     Erode(other.gameObject);
@@ -53,34 +57,59 @@ namespace HydraulicErosion
 
         private void Erode(GameObject gameObject)
         {
-            FindPositionWithinMarchingCube(gameObject);
-            //remove height from land
+            int closestVertex = FindClosestVertexWithinMarchingCube(gameObject);
+            float newVertexValue = Mathf.Clamp01(lastHitMarchingCube.Verticies[closestVertex] - erosionStrength);
+            lastHitMarchingCube.UpdateVertex(closestVertex, newVertexValue);
+            
             hasSediment = true;
         }
 
         private void Deposit(GameObject gameObject)
         {
-            FindPositionWithinMarchingCube(gameObject);
-            //add height to land
-            hasSediment = false;
+            int closestVertex = FindClosestVertexWithinMarchingCube(gameObject);
+            if (lastHitMarchingCube.Verticies[closestVertex] < 1)
+            {
+                float newVertexValue = Mathf.Clamp01(lastHitMarchingCube.Verticies[closestVertex] + erosionStrength);
+                lastHitMarchingCube.UpdateVertex(closestVertex, depositStrength);
+                hasSediment = false;
+            }
+            else
+            {
+                //create new cube on top
+                //for now this skips so deposit could still happen on next hit cube
+            }
         }
 
         private void Evaporate()
         {
             if (hasSediment)
             {
-                Deposit(lastHitCube);
+                Deposit(lastHitCubeObject);
             }
 
             rainSpawner.numRainParticles--;
             Destroy(gameObject);
         }
 
-        private void FindPositionWithinMarchingCube(GameObject marchingCube)
+        private int FindClosestVertexWithinMarchingCube(GameObject marchingCube)
         {
-            //find position to marching cube relative to vertices
-            //determine relevant vertices to subtract from/add to
-            //when adding to, need to account for the fact that may need to make a new marching cube if the vertex values are already at 1
+            Vector3 particlePositionInCube = marchingCube.transform.InverseTransformPoint(particleRigidBody.position);
+            Vector3[] cubeVertexPositions = lastHitMarchingCube.GetVertexPositions();
+
+            float minDistance = float.MaxValue;
+            int closestVertexIndex = -1;
+            
+            for (int i = 0; i < cubeVertexPositions.Length; i++)
+            {
+                float distance =  Vector3.Distance(particlePositionInCube, cubeVertexPositions[i]);
+                if (distance < minDistance)
+                {
+                    minDistance = distance;
+                    closestVertexIndex = i;
+                }
+            }
+            
+            return closestVertexIndex;
         }
     }
 }
