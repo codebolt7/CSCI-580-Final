@@ -383,7 +383,6 @@ GameObject:
   m_Component:
   - component: {fileID: 897460857}
   - component: {fileID: 897460858}
-  - component: {fileID: 897460859}
   m_Layer: 0
   m_Name: MarchingCubes
   m_TagString: Untagged
@@ -426,28 +425,56 @@ MonoBehaviour:
   showHiddenSamples: 0
   showVisibleSamples: 0
   showGridLines: 0
---- !u!64 &897460859
-MeshCollider:
+--- !u!1 &1363709563
+GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 897460856}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1363709565}
+  - component: {fileID: 1363709564}
+  m_Layer: 0
+  m_Name: RainSpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1363709564
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1363709563}
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 0}
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 679dfba327ac31745aa7c7d14bb01885, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HydraulicErosion.RainSpawning
+  rainParticle: {fileID: 3533400047285258350, guid: 821b2ccb245b14f44865c3febfd8f43e, type: 3}
+  maxRainParticles: 2000
+  rainParticlesPerUpdate: 2
+  maxParticleDistanceFromSpawner: 1
+  maxXOrZStartingVelocity: 0.75
+  numRainParticles: 0
+--- !u!4 &1363709565
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1363709563}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1995758746
 GameObject:
   m_ObjectHideFlags: 0
@@ -460,6 +487,7 @@ GameObject:
   - component: {fileID: 1995758748}
   - component: {fileID: 1995758747}
   - component: {fileID: 1995758750}
+  - component: {fileID: 1995758751}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -585,6 +613,23 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &1995758751
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1995758746}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 618b0e3f6c65dd247a4a016150006c57, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.FreeCamera
+  m_LookSpeedController: 120
+  m_LookSpeedMouse: 4
+  m_MoveSpeed: 10
+  m_MoveSpeedIncrement: 2.5
+  m_Turbo: 10
 --- !u!43 &2108403989
 Mesh:
   m_ObjectHideFlags: 0
@@ -771,3 +816,4 @@ SceneRoots:
   - {fileID: 1995758749}
   - {fileID: 739658155}
   - {fileID: 897460857}
+  - {fileID: 1363709565}
