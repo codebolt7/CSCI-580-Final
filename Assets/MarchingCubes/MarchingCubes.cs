@@ -20,6 +20,8 @@ public class MarchingCubes : MonoBehaviour
     [SerializeField] private bool showVisibleSamples = false;
     [SerializeField] private bool showGridLines = false;
 
+    private const float MAX_CUBE_DIST = 1.44224957031f;
+    
     public class SamplePoint
     {
         public float meshValue;
@@ -331,7 +333,7 @@ public class MarchingCubes : MonoBehaviour
     }
 	
     /// <summary>
-    /// 
+    /// Adds to the sample points surrounding this object
     /// </summary>
     /// <param name="position">Position in between the sample points</param>
     /// <param name="value">Total value that will be added onto the sample points</param>
@@ -349,10 +351,11 @@ public class MarchingCubes : MonoBehaviour
 		    GetRoundedSamplePoint(position, new Vector3Int(1, 1, 1)),
 	    };
 	    
-	    // TODO: Have this value be more exact and lerp depending on where it rests between the space
 	    foreach (Vector3Int point in points)
 	    {
-		    float newSample = _samplePoints[point.x, point.y, point.z] + value / 8f; 
+		    float distance = (position - (Vector3)point).magnitude;
+		    float influence = Mathf.InverseLerp(MAX_CUBE_DIST, 0, distance);
+		    float newSample = _samplePoints[point.x, point.y, point.z] + value * influence; 
 		    _samplePoints[point.x, point.y, point.z] = Mathf.Clamp(newSample, 0f, 1f);
 	    }
 
@@ -361,11 +364,26 @@ public class MarchingCubes : MonoBehaviour
 
     private Vector3Int GetRoundedSamplePoint(Vector3 position, Vector3Int roundIndex)
     {
-	    return new Vector3Int(
-		    roundIndex.x <= 0 ? Mathf.FloorToInt(position.x) : Mathf.CeilToInt(position.x),
-		    roundIndex.x <= 0 ? Mathf.FloorToInt(position.y) : Mathf.CeilToInt(position.y),
-		    roundIndex.x <= 0 ? Mathf.FloorToInt(position.z) : Mathf.CeilToInt(position.z)
-	    );
+	    int x = roundIndex.x <= 0 ? Mathf.FloorToInt(position.x) : Mathf.CeilToInt(position.x);
+	    int y = roundIndex.y <= 0 ? Mathf.FloorToInt(position.y) : Mathf.CeilToInt(position.y);
+	    int z = roundIndex.z <= 0 ? Mathf.FloorToInt(position.z) : Mathf.CeilToInt(position.z);
+	    
+	    // In the case where one of the values are already an integer, the same value would return twice,
+	    // so this is help prevent that by rejecting the ceiling value
+	    if (roundIndex.x > 0 && Mathf.FloorToInt(position.x) == Mathf.CeilToInt(position.x))
+	    {
+		    x = -1;
+	    }
+	    if (roundIndex.y > 0 && Mathf.FloorToInt(position.y) == Mathf.CeilToInt(position.y))
+	    {
+		    y = -1;
+	    }
+	    if (roundIndex.z > 0 && Mathf.FloorToInt(position.z) == Mathf.CeilToInt(position.z))
+	    {
+		    z = -1;
+	    }
+	    
+	    return new Vector3Int(x, y, z);
     }
 
     [Button]
