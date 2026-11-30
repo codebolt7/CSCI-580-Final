@@ -20,9 +20,9 @@ namespace HydraulicErosion
         private bool hasSediment;
         private float particleLifetime = 5.0f;
         private float erosionSpeed = 10.0f;
-        private float erosionStrength = -0.01f; 
+        private float erosionStrength = -0.001f; 
         private float depositSpeed = 2.0f;
-        private float depositStrength = 0.01f;
+        private float depositStrength = 0.001f;
 
         private void Start()
         {
@@ -48,16 +48,14 @@ namespace HydraulicErosion
         {
             if (other.gameObject.CompareTag("MarchingCube"))
             {
-                // lastHitCubeObject = other.gameObject;
-                // lastHitMarchingCube = other.gameObject.GetComponent<SingleCube>();
                 if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed)
                 {
-                    Debug.Log("Hit marching cube and is eroding");
-                    Erode(other.gameObject);
+                    Erode();
                 }
-                else if ((particleRigidBody.linearVelocity.magnitude <= depositSpeed) && hasSediment)
+                else if (hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
                 {
-                    Deposit(other.gameObject);
+                    Debug.Log("Depositing due to slow speed");
+                    Deposit();
                 }
             }
             else
@@ -66,14 +64,14 @@ namespace HydraulicErosion
             }
         }
 
-        private void Erode(GameObject gameObject)
+        private void Erode()
         {
             marchingCubes.AddToSamplePoints(transform.position, erosionStrength);
             
             hasSediment = true;
         }
 
-        private void Deposit(GameObject gameObject)
+        private void Deposit()
         {
             marchingCubes.AddToSamplePoints(transform.position, depositStrength);
         }
@@ -82,32 +80,10 @@ namespace HydraulicErosion
         {
             if (hasSediment)
             {
-                Deposit(lastHitCubeObject);
+                Deposit();
             }
-
-            rainSpawner.numRainParticles--;
+            
             objectPool.Release(this);
-        }
-
-        private int FindClosestVertexWithinMarchingCube(GameObject marchingCube)
-        {
-            Vector3 particlePositionInCube = marchingCube.transform.InverseTransformPoint(particleRigidBody.position);
-            Vector3[] cubeVertexPositions = lastHitMarchingCube.GetVertexPositions();
-            
-            float minDistance = float.MaxValue;
-            int closestVertexIndex = -1;
-            
-            for (int i = 0; i < cubeVertexPositions.Length; i++)
-            {
-                float distance =  Vector3.Distance(particlePositionInCube, cubeVertexPositions[i]);
-                if (distance < minDistance)
-                {
-                    minDistance = distance;
-                    closestVertexIndex = i;
-                }
-            }
-            
-            return closestVertexIndex;
         }
     }
 }

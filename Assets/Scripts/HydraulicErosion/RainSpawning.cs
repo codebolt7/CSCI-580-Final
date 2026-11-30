@@ -8,8 +8,6 @@ namespace HydraulicErosion
 {
     public class RainSpawning : MonoBehaviour
     {
-        //sample rain spawning
-
         public GameObject rainParticle;
         public int maxRainParticles;
         public int rainParticlesPerUpdate;
@@ -34,6 +32,8 @@ namespace HydraulicErosion
         private void OnReleaseToPool(Particle obj)
         {
             obj.gameObject.SetActive(false);
+            obj.GetComponent<Rigidbody>().linearVelocity = new Vector3(0, 0, 0);
+            numRainParticles--;
         }
 
         private void OnGetFromPool(Particle obj)
