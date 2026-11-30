@@ -10,17 +10,19 @@ namespace HydraulicErosion
         private Rigidbody particleRigidBody;
         private GameObject lastHitCubeObject;
         private SingleCube lastHitMarchingCube;
+        private MarchingCubes marchingCubes;
         
         private bool hasSediment;
         private float particleLifetimeRemainingInSeconds = 5.0f;
         private float erosionSpeed = 10.0f;
-        private float erosionStrength = 0.1f; 
+        private float erosionStrength = 0.0f; 
         private float depositSpeed = 2.0f;
         private float depositStrength = 0.1f;
 
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();
+            marchingCubes = FindAnyObjectByType<MarchingCubes>();
         }
 
         void Update()
@@ -38,10 +40,11 @@ namespace HydraulicErosion
         {
             if (other.gameObject.CompareTag("MarchingCube"))
             {
-                lastHitCubeObject = other.gameObject;
-                lastHitMarchingCube = other.gameObject.GetComponent<SingleCube>();
+                // lastHitCubeObject = other.gameObject;
+                // lastHitMarchingCube = other.gameObject.GetComponent<SingleCube>();
                 if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed)
                 {
+                    Debug.Log("Hit marching cube and is eroding");
                     Erode(other.gameObject);
                 }
                 else if ((particleRigidBody.linearVelocity.magnitude <= depositSpeed) && hasSediment)
@@ -57,27 +60,29 @@ namespace HydraulicErosion
 
         private void Erode(GameObject gameObject)
         {
-            int closestVertex = FindClosestVertexWithinMarchingCube(gameObject);
-            float newVertexValue = Mathf.Clamp01(lastHitMarchingCube.Verticies[closestVertex] - erosionStrength);
-            lastHitMarchingCube.UpdateVertex(closestVertex, newVertexValue);
+            // int closestVertex = FindClosestVertexWithinMarchingCube(gameObject);
+            // float newVertexValue = Mathf.Clamp01(lastHitMarchingCube.Verticies[closestVertex] - erosionStrength);
+            // lastHitMarchingCube.UpdateVertex(closestVertex, newVertexValue);
+            Debug.Log("calling marching cube addToSamplePoints at: " + gameObject.transform.InverseTransformPoint(this.transform.position));
+            marchingCubes.AddToSamplePoints(gameObject.transform.InverseTransformPoint(this.transform.position), erosionStrength);
             
             hasSediment = true;
         }
 
         private void Deposit(GameObject gameObject)
         {
-            int closestVertex = FindClosestVertexWithinMarchingCube(gameObject);
-            if (lastHitMarchingCube.Verticies[closestVertex] < 1)
-            {
-                float newVertexValue = Mathf.Clamp01(lastHitMarchingCube.Verticies[closestVertex] + erosionStrength);
-                lastHitMarchingCube.UpdateVertex(closestVertex, depositStrength);
-                hasSediment = false;
-            }
-            else
-            {
-                //create new cube on top
-                //for now this skips so deposit could still happen on next hit cube
-            }
+            // int closestVertex = FindClosestVertexWithinMarchingCube(gameObject);
+            // if (lastHitMarchingCube.Verticies[closestVertex] < 1)
+            // {
+            //     float newVertexValue = Mathf.Clamp01(lastHitMarchingCube.Verticies[closestVertex] + erosionStrength);
+            //     lastHitMarchingCube.UpdateVertex(closestVertex, depositStrength);
+            //     hasSediment = false;
+            // }
+            // else
+            // {
+            //     //create new cube on top
+            //     //for now this skips so deposit could still happen on next hit cube
+            // }
         }
 
         private void Evaporate()
@@ -95,7 +100,7 @@ namespace HydraulicErosion
         {
             Vector3 particlePositionInCube = marchingCube.transform.InverseTransformPoint(particleRigidBody.position);
             Vector3[] cubeVertexPositions = lastHitMarchingCube.GetVertexPositions();
-
+            
             float minDistance = float.MaxValue;
             int closestVertexIndex = -1;
             

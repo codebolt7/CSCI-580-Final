@@ -29,11 +29,11 @@ namespace HydraulicErosion
 
                     float x = UnityEngine.Random.Range(-maxParticleDistanceFromSpawner, maxParticleDistanceFromSpawner);
                     float z = UnityEngine.Random.Range(-maxParticleDistanceFromSpawner, maxParticleDistanceFromSpawner);
-                    Vector3 startingPosition = new Vector3(x, transform.position.y, z);
+                    Vector3 startingPosition = new Vector3(transform.position.x + x, transform.position.y, transform.position.z + z);
                     
                     float xVelocity = UnityEngine.Random.Range(-maxXOrZStartingVelocity, maxXOrZStartingVelocity);
                     float zVelocity = UnityEngine.Random.Range(-maxXOrZStartingVelocity, maxXOrZStartingVelocity);
-                    Vector3 startingVelocity = new Vector3(x, 0, z);
+                    Vector3 startingVelocity = new Vector3(xVelocity, 0, zVelocity);
 
                     GameObject newRainParticle = Instantiate(rainParticle, startingPosition, Quaternion.identity);
                     newRainParticle.GetComponent<Rigidbody>().linearVelocity = startingVelocity;
