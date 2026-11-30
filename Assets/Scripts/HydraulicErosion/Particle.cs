@@ -1,86 +1,89 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Pool;
 
 namespace HydraulicErosion
 {
     public class Particle : MonoBehaviour
     {
         public RainSpawning rainSpawner;
+        
+        private IObjectPool<Particle> objectPool;
 
         private Rigidbody particleRigidBody;
-        private GameObject lastHitCube;
+        private GameObject lastHitCubeObject;
+        private SingleCube lastHitMarchingCube;
+        private MarchingCubes marchingCubes;
         
         private bool hasSediment;
-        private float particleLifetimeRemainingInSeconds = 5.0f;
+        private float particleLifetime = 10.0f;
         private float erosionSpeed = 10.0f;
+        private float erosionStrength = -0.001f; 
         private float depositSpeed = 2.0f;
+        private float depositStrength = 0.001f;
 
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();
+            marchingCubes = FindAnyObjectByType<MarchingCubes>();
+        }
+        
+        public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
+
+        public void StartRainTimer()
+        {
+            StartCoroutine(RainCoroutine());
         }
 
-        void Update()
+        private IEnumerator RainCoroutine()
         {
-            particleLifetimeRemainingInSeconds -= Time.deltaTime;
-            if (particleLifetimeRemainingInSeconds <= 0)
-            {
-                Evaporate();
-            }
+            yield return new WaitForSeconds(particleLifetime);
             
-            //if off the map, destroy/evaporate
+            Evaporate();
         }
 
         private void OnCollisionEnter(Collision other)
         {
             if (other.gameObject.CompareTag("MarchingCube"))
             {
-                lastHitCube = other.gameObject;
                 if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed)
                 {
-                    Erode(other.gameObject);
+                    Erode();
                 }
-                else if ((particleRigidBody.linearVelocity.magnitude <= depositSpeed) && hasSediment)
+                else if (hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
                 {
-                    Deposit(other.gameObject);
+                    Debug.Log("Depositing due to slow speed");
+                    Deposit();
                 }
             }
-            else
+            else if (other.gameObject.CompareTag("BottomOfWorld"))
             {
-                //particle hit non marching cube
+                Evaporate();
             }
         }
 
-        private void Erode(GameObject gameObject)
+        private void Erode()
         {
-            FindPositionWithinMarchingCube(gameObject);
-            //remove height from land
+            marchingCubes.AddToSamplePoints(transform.position, erosionStrength);
+            
             hasSediment = true;
         }
 
-        private void Deposit(GameObject gameObject)
+        private void Deposit()
         {
-            FindPositionWithinMarchingCube(gameObject);
-            //add height to land
-            hasSediment = false;
+            marchingCubes.AddToSamplePoints(transform.position, depositStrength);
         }
 
         private void Evaporate()
         {
             if (hasSediment)
             {
-                Deposit(lastHitCube);
+                Deposit();
             }
-
-            rainSpawner.numRainParticles--;
-            Destroy(gameObject);
-        }
-
-        private void FindPositionWithinMarchingCube(GameObject marchingCube)
-        {
-            //find position to marching cube relative to vertices
-            //determine relevant vertices to subtract from/add to
-            //when adding to, need to account for the fact that may need to make a new marching cube if the vertex values are already at 1
+            
+            objectPool.Release(this);
         }
     }
 }
