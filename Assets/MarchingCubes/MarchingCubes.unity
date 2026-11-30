@@ -420,9 +420,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   GridSize: {x: 48, y: 48, z: 48}
   MeshMaker: {fileID: 763733809}
-  CreateTemplateOnStart: 0
+  CreateTemplateOnStart: 1
   VisibilityThreshold: 0.378
-  UpdateFrequency: 0
+  UpdateFrequency: 0.5
   showGizmos: 0
   showHiddenSamples: 0
   showVisibleSamples: 0
