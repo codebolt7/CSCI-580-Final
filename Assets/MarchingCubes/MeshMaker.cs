@@ -33,12 +33,17 @@ public class MeshMaker : MonoBehaviour
         }
 
         _vertices = new List<Vector3>();
+        triangles = new List<Triangle>();
+        
     }
     
     // TODO: Optimize to reuse vertices
     public void AddTriangle(Vector3 v1, Vector3 v2, Vector3 v3)
     {
         _vertices.AddRange(new [] { v1, v2, v3 });
+        
+        Triangle newTriangle = new Triangle(v1, v2, v3);
+        triangles.Add(newTriangle);
     }
 
     public void FinalizeMesh()
@@ -54,4 +59,22 @@ public class MeshMaker : MonoBehaviour
         
         _meshFilter.mesh = _mesh;
     }
+    
+    // COMPUTE SHADERS //
+    
+    public struct Triangle
+    {
+        private Vector3 _vertex1;
+        private Vector3 _vertex2;
+        private Vector3 _vertex3;
+
+        public Triangle(Vector3 v1, Vector3 v2, Vector3 v3)
+        {
+            _vertex1 = v1;
+            _vertex2 = v2;
+            _vertex3 = v3;
+        }
+    }
+
+    public List<Triangle> triangles = new List<Triangle>();
 }
