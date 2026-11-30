@@ -10,20 +10,20 @@ public class MeshMaker : MonoBehaviour
 
     private List<Vector3> _vertices;
     private List<int> _triangles;
+
+    public bool IncludeCollider;
     
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        _meshFilter = GetComponent<MeshFilter>();
         
-        InstantiateMesh();
-        AddTriangle(Vector3.zero, Vector3.back, Vector3.down);
-        FinalizeMesh();
     }
     
     // Call before adding triangles to mesh
     public void InstantiateMesh()
     {
+        _meshFilter = GetComponent<MeshFilter>();
+        
         _mesh = new Mesh();
         _mesh.name = "MarchingCubesMesh";
         _mesh.MarkDynamic();
@@ -41,6 +41,12 @@ public class MeshMaker : MonoBehaviour
     {
         _mesh.vertices = _vertices.ToArray();
         _mesh.triangles = Enumerable.Range(0, _vertices.Count).ToArray();
+        _mesh.RecalculateNormals();
+
+        if (IncludeCollider)
+        {
+            GetComponent<MeshCollider>().sharedMesh = _mesh;
+        }
         
         _meshFilter.mesh = _mesh;
     }

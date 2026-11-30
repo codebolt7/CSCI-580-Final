@@ -15,10 +15,13 @@ public class MarchingCubes : MonoBehaviour
     [Range(0, 1)] public float VisibilityThreshold = 0.5f;
 
     [Header("Debug Gizmos")] 
+    [SerializeField] private bool showGizmos = false;
     [SerializeField] private bool showHiddenSamples = false;
     [SerializeField] private bool showVisibleSamples = false;
     [SerializeField] private bool showGridLines = false;
 
+    private const float MAX_CUBE_DIST = 1.44224957031f;
+    
     public class SamplePoint
     {
         public float meshValue;
@@ -307,7 +310,7 @@ public class MarchingCubes : MonoBehaviour
     
     void Start()
     {
-        CreateGrid();
+	    ResetSamplePoints();
     }
 
     public void SetSamplePointGrid(float[,,] samplePoints)
@@ -328,26 +331,66 @@ public class MarchingCubes : MonoBehaviour
     {
 	    _samplePoints[x, y, z] = value;
     }
-
-    public void CreateGrid()
+	
+    /// <summary>
+    /// Adds to the sample points surrounding this object
+    /// </summary>
+    /// <param name="position">Position in between the sample points</param>
+    /// <param name="value">Total value that will be added onto the sample points</param>
+    public void AddToSamplePoints(Vector3 position, float value)
     {
-        _samplePoints = new float[GridSize.x + 1, GridSize.y + 1, GridSize.z + 1];
-        
-        for (int x = 0; x < _samplePoints.GetLength(0); x++)
-        {
-            for (int y = 0; y < _samplePoints.GetLength(1); y++)
-            {
-                for (int z = 0; z < _samplePoints.GetLength(2); z++)
-                {
-                    _samplePoints[x, y, z] = Get3DNoise(x, y, z);
-                }
-            }
-        }
+	    Vector3Int[] points =
+	    {
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 0, 0)),
+		    GetRoundedSamplePoint(position, new Vector3Int(1, 0, 0)),
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 1, 0)),
+		    GetRoundedSamplePoint(position, new Vector3Int(1, 1, 0)),
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 0, 1)),
+		    GetRoundedSamplePoint(position, new Vector3Int(1, 0, 1)),
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 1, 1)),
+		    GetRoundedSamplePoint(position, new Vector3Int(1, 1, 1)),
+	    };
+	    
+	    foreach (Vector3Int point in points)
+	    {
+		    float distance = (position - (Vector3)point).magnitude;
+		    float influence = Mathf.InverseLerp(MAX_CUBE_DIST, 0, distance);
+		    float newSample = _samplePoints[point.x, point.y, point.z] + value * influence; 
+		    _samplePoints[point.x, point.y, point.z] = Mathf.Clamp(newSample, 0f, 1f);
+	    }
+
+	    UpdateMesh();
+    }
+
+    private Vector3Int GetRoundedSamplePoint(Vector3 position, Vector3Int roundIndex)
+    {
+	    int x = roundIndex.x <= 0 ? Mathf.FloorToInt(position.x) : Mathf.CeilToInt(position.x);
+	    int y = roundIndex.y <= 0 ? Mathf.FloorToInt(position.y) : Mathf.CeilToInt(position.y);
+	    int z = roundIndex.z <= 0 ? Mathf.FloorToInt(position.z) : Mathf.CeilToInt(position.z);
+	    
+	    // In the case where one of the values are already an integer, the same value would return twice,
+	    // so this is help prevent that by rejecting the ceiling value
+	    if (roundIndex.x > 0 && Mathf.FloorToInt(position.x) == Mathf.CeilToInt(position.x))
+	    {
+		    x = -1;
+	    }
+	    if (roundIndex.y > 0 && Mathf.FloorToInt(position.y) == Mathf.CeilToInt(position.y))
+	    {
+		    y = -1;
+	    }
+	    if (roundIndex.z > 0 && Mathf.FloorToInt(position.z) == Mathf.CeilToInt(position.z))
+	    {
+		    z = -1;
+	    }
+	    
+	    return new Vector3Int(x, y, z);
     }
 
     [Button]
-    private void UpdateGrid()
+    private void GenerateSamplePoints()
     {
+	    ResetSamplePoints();
+	    
 	    for (int x = 0; x < _samplePoints.GetLength(0); x++)
 	    {
 		    for (int y = 0; y < _samplePoints.GetLength(1); y++)
@@ -359,18 +402,86 @@ public class MarchingCubes : MonoBehaviour
 		    }
 	    }
     }
+	
+    public void ResetSamplePoints()
+    {
+        _samplePoints = new float[GridSize.x + 1, GridSize.y + 1, GridSize.z + 1];
+    }
     
     private float Get3DNoise(int x, int y, int z)
     {
-        float a = (float)x / _samplePoints.GetLength(0);
-        float b = (float)y / _samplePoints.GetLength(1);
-        float c = (float)z / _samplePoints.GetLength(2);
+	    float a = (float)x / _samplePoints.GetLength(0);
+	    float b = (float)y / _samplePoints.GetLength(1);
+	    float c = (float)z / _samplePoints.GetLength(2);
         
-        float value = Mathf.PerlinNoise(a, b) + Mathf.PerlinNoise(a, c) + Mathf.PerlinNoise(b, c);
-        return value / 3;
+	    float value = Mathf.PerlinNoise(a, b) + Mathf.PerlinNoise(a, c) + Mathf.PerlinNoise(b, c);
+	    return value / 3;
+    }
+	
+    [Button]
+    private void UpdateMesh()
+    {
+	    if (_samplePoints == null)
+	    {
+		    ResetSamplePoints();
+	    }
+
+	    MeshMaker.InstantiateMesh();
+	    
+	    for (int x = 0; x < _samplePoints.GetLength(0); x++)
+	    {
+		    for (int y = 0; y < _samplePoints.GetLength(1); y++)
+		    {
+			    for (int z = 0; z < _samplePoints.GetLength(2); z++)
+			    {
+				    float v = _samplePoints[x, y, z];
+			    }
+		    }
+	    }
+
+	    for (int x = 0; x < GridSize.x; x++)
+	    {
+		    for (int y = 0; y < GridSize.y; y++)
+		    {
+			    for (int z = 0; z < GridSize.z; z++)
+			    {
+				    MarchCube(x, y, z);
+			    }
+		    }
+	    }
+
+	    MeshMaker.FinalizeMesh();
     }
 
     private void MarchCube(int x, int y, int z)
+    {
+	    GetCubeValues(x, y, z, out float[] values, out Vector3[] positions);
+	    int triangulationIndex = 0;
+	    
+	    for (int v = 0; v < values.Length; v++)
+	    {
+		    if (values[v] >= VisibilityThreshold)
+		    {
+			    triangulationIndex += (int)Mathf.Pow(2, v);
+		    }
+	    }
+	    
+	    List<int> triangulation = TriangleTable[triangulationIndex];
+	    for (int i = 0; i < triangulation.Count; i += 3)
+	    {
+		    if (triangulation[i] < 0) break;
+			
+		    Gizmos.color = new Color(0, 1, 0, 0.25f);
+		    Vector3 pointA = GetPointFromEdge(values, positions, triangulation[i]);
+		    Vector3 pointB = GetPointFromEdge(values, positions, triangulation[i + 1]);
+		    Vector3 pointC = GetPointFromEdge(values, positions, triangulation[i + 2]);
+			
+		    Gizmos.color = Color.green;
+		    MeshMaker.AddTriangle(pointA, pointB, pointC);
+	    }
+    }
+
+    private void MarchCubeGizmos(int x, int y, int z)
     {
         GetCubeValues(x, y, z, out float[] values, out Vector3[] positions);
         int triangulationIndex = 0;
@@ -455,9 +566,14 @@ public class MarchingCubes : MonoBehaviour
 
     void OnDrawGizmos()
     {
+	    if (!showGizmos)
+	    {
+		    return;
+	    }
+	    
         if (_samplePoints == null)
         {
-            CreateGrid();
+	        ResetSamplePoints();
         }
         
         Gizmos.color = Color.white;
@@ -478,7 +594,7 @@ public class MarchingCubes : MonoBehaviour
 	        {
 		        for (int z = 0; z < GridSize.z; z++)
 		        {
-			        MarchCube(x, y, z);
+			        MarchCubeGizmos(x, y, z);
 		        }
 	        }
         }
