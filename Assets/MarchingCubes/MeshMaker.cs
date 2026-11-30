@@ -39,6 +39,9 @@ public class MeshMaker : MonoBehaviour
     public void AddTriangle(Vector3 v1, Vector3 v2, Vector3 v3)
     {
         _vertices.AddRange(new [] { v1, v2, v3 });
+        
+        //Triangles[triangleIndex] = new Triangle(v1, v2, v3);
+        //triangleIndex++;
     }
 
     public void FinalizeMesh()
@@ -54,4 +57,23 @@ public class MeshMaker : MonoBehaviour
         
         _meshFilter.mesh = _mesh;
     }
+    
+    // COMPUTE SHADERS ///
+    
+    public struct Triangle
+    {
+        private Vector3 _vertex1;
+        private Vector3 _vertex2;
+        private Vector3 _vertex3;
+
+        public Triangle(Vector3 v1, Vector3 v2, Vector3 v3)
+        {
+            _vertex1 = v1;
+            _vertex2 = v2;
+            _vertex3 = v3;
+        }
+    }
+
+    public Triangle[] Triangles;
+    private int triangleIndex = 0;
 }
