@@ -44,7 +44,7 @@ namespace HydraulicErosion
             Evaporate();
         }
 
-        private void OnCollisionEnter(Collision other)
+        /*private void OnCollisionEnter(Collision other)
         {
             if (other.gameObject.CompareTag("MarchingCube"))
             {
@@ -62,7 +62,7 @@ namespace HydraulicErosion
             {
                 Evaporate();
             }
-        }
+        }*/
 
         private void Erode()
         {
@@ -82,8 +82,30 @@ namespace HydraulicErosion
             {
                 Deposit();
             }
+
+            _velocity = new Vector3(0, 0, 0);
+            _acceleration = new Vector3(0, 0, 0);
             
             objectPool.Release(this);
+        }
+        
+        
+        // CUSTOM PHYSICS //
+        private Vector3 _velocity = new Vector3(0, 0, 0);
+        private Vector3 _acceleration = new Vector3(0, 0, 0);
+        private float acceleration_gravity = -0.098f;
+        private bool isColliding = false;
+
+        private void FixedUpdate()
+        {
+            if (!isColliding)
+            {
+                _acceleration.y = acceleration_gravity; //in air
+            }
+
+            _velocity += _acceleration / 50; //FixedUpdate runs 50 times per second
+            
+            transform.position += _velocity;
         }
     }
 }
