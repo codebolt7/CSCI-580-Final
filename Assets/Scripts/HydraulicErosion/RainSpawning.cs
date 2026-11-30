@@ -9,8 +9,6 @@ namespace HydraulicErosion
     public class RainSpawning : MonoBehaviour
     {
         //sample rain spawning
-        //TODO: right now this uses unity default physics, might not be necessary after integrating with marching cubes
-        //TODO: use object pooling? to improve performance
 
         public GameObject rainParticle;
         public int maxRainParticles;
@@ -18,8 +16,6 @@ namespace HydraulicErosion
         public float maxParticleDistanceFromSpawner;
         public float maxXOrZStartingVelocity;
         public int numRainParticles;
-        
-        //public int numRainParticles;
 
         private bool collectionCheck = true;
         private IObjectPool<Particle> objectPool;
@@ -43,8 +39,6 @@ namespace HydraulicErosion
         private void OnGetFromPool(Particle obj)
         {
             obj.gameObject.SetActive(true);
-            
-            //reset position, velocity
         }
 
         private Particle CreateParticle()
