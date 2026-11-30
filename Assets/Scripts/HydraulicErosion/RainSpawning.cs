@@ -2,6 +2,7 @@ using Unity.Mathematics;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Pool;
+using UnityEngine.Serialization;
 using Random = Unity.Mathematics.Random;
 
 namespace HydraulicErosion
@@ -12,7 +13,12 @@ namespace HydraulicErosion
         public int maxRainParticles;
         public int rainParticlesPerUpdate;
         public float maxParticleDistanceFromSpawner;
-        public float maxXOrZStartingVelocity;
+        public float rainXVelocity;
+        public float rainZVelocity;
+        public float rainXVelocityVariation;
+        public float rainZVelocityVariation;
+        
+        
         public int numRainParticles;
 
         private bool collectionCheck = true;
@@ -81,8 +87,8 @@ namespace HydraulicErosion
 
         private Vector3 GetRainStartingVelocity()
         {
-            float xVelocity = UnityEngine.Random.Range(-maxXOrZStartingVelocity, maxXOrZStartingVelocity);
-            float zVelocity = UnityEngine.Random.Range(-maxXOrZStartingVelocity, maxXOrZStartingVelocity);
+            float xVelocity = UnityEngine.Random.Range(rainXVelocity - rainXVelocityVariation, rainXVelocity + rainXVelocityVariation);
+            float zVelocity = UnityEngine.Random.Range(rainZVelocity - rainZVelocityVariation, rainZVelocity + rainXVelocityVariation);
             Vector3 startingVelocity = new Vector3(xVelocity, 0, zVelocity);
 
             return startingVelocity;

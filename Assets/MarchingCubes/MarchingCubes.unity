@@ -460,7 +460,10 @@ MonoBehaviour:
   maxRainParticles: 1000
   rainParticlesPerUpdate: 1
   maxParticleDistanceFromSpawner: 7
-  maxXOrZStartingVelocity: 1
+  rainXVelocity: 0
+  rainZVelocity: 0
+  rainXVelocityVariation: 0
+  rainZVelocityVariation: 0
   numRainParticles: 0
 --- !u!4 &1363709565
 Transform:
