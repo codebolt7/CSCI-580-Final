@@ -18,7 +18,7 @@ namespace HydraulicErosion
         private MarchingCubes marchingCubes;
         
         private bool hasSediment;
-        private float particleLifetime = 5.0f;
+        private float particleLifetime = 10.0f;
         private float erosionSpeed = 10.0f;
         private float erosionStrength = -0.001f; 
         private float depositSpeed = 2.0f;
@@ -58,9 +58,9 @@ namespace HydraulicErosion
                     Deposit();
                 }
             }
-            else
+            else if (other.gameObject.CompareTag("BottomOfWorld"))
             {
-                //particle hit non marching cube
+                Evaporate();
             }
         }
 
