@@ -1,6 +1,7 @@
 using Unity.Mathematics;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Pool;
 using Random = Unity.Mathematics.Random;
 
 namespace HydraulicErosion
@@ -16,32 +17,81 @@ namespace HydraulicErosion
         public int rainParticlesPerUpdate;
         public float maxParticleDistanceFromSpawner;
         public float maxXOrZStartingVelocity;
-        
         public int numRainParticles;
         
-        void Update()
+        //public int numRainParticles;
+
+        private bool collectionCheck = true;
+        private IObjectPool<Particle> objectPool;
+
+        void Awake()
         {
-            if (numRainParticles <= maxRainParticles)
+            objectPool = new ObjectPool<Particle>(CreateParticle, OnGetFromPool, OnReleaseToPool, OnDestroyPooledObject, collectionCheck,
+                maxRainParticles, maxRainParticles);
+        }
+
+        private void OnDestroyPooledObject(Particle obj)
+        {
+            Destroy(obj.gameObject);
+        }
+
+        private void OnReleaseToPool(Particle obj)
+        {
+            obj.gameObject.SetActive(false);
+        }
+
+        private void OnGetFromPool(Particle obj)
+        {
+            obj.gameObject.SetActive(true);
+            
+            //reset position, velocity
+        }
+
+        private Particle CreateParticle()
+        {
+            GameObject newRainObject = Instantiate(rainParticle, this.transform);
+            Particle newRainParticle = newRainObject.GetComponent<Particle>();
+            newRainParticle.rainSpawner = this;
+            newRainParticle.ObjectPool = objectPool;
+
+            return newRainParticle;
+        }
+
+        void FixedUpdate()
+        {
+            for (int i = 0; i < rainParticlesPerUpdate; i++)
             {
-                for (int i = 0; i < rainParticlesPerUpdate; i++)
-                {
-                    if (numRainParticles >= maxRainParticles) break;
-
-                    float x = UnityEngine.Random.Range(-maxParticleDistanceFromSpawner, maxParticleDistanceFromSpawner);
-                    float z = UnityEngine.Random.Range(-maxParticleDistanceFromSpawner, maxParticleDistanceFromSpawner);
-                    Vector3 startingPosition = new Vector3(transform.position.x + x, transform.position.y, transform.position.z + z);
+                if (numRainParticles >= maxRainParticles) break;
                     
-                    float xVelocity = UnityEngine.Random.Range(-maxXOrZStartingVelocity, maxXOrZStartingVelocity);
-                    float zVelocity = UnityEngine.Random.Range(-maxXOrZStartingVelocity, maxXOrZStartingVelocity);
-                    Vector3 startingVelocity = new Vector3(xVelocity, 0, zVelocity);
+                Particle newRainParticle = objectPool.Get();
 
-                    GameObject newRainParticle = Instantiate(rainParticle, startingPosition, Quaternion.identity);
-                    newRainParticle.GetComponent<Rigidbody>().linearVelocity = startingVelocity;
-                    newRainParticle.GetComponent<Particle>().rainSpawner = this;
-                    numRainParticles++;
+                newRainParticle.gameObject.transform.position = GetRainStartingPosition();
+                    
+                newRainParticle.GetComponent<Rigidbody>().linearVelocity = GetRainStartingVelocity();
+                
+                newRainParticle.StartRainTimer();
+                    
+                numRainParticles++;
 
-                }
             }
+        }
+
+        private Vector3 GetRainStartingPosition()
+        {
+            float x = UnityEngine.Random.Range(-maxParticleDistanceFromSpawner, maxParticleDistanceFromSpawner);
+            float z = UnityEngine.Random.Range(-maxParticleDistanceFromSpawner, maxParticleDistanceFromSpawner);
+            Vector3 startingPosition = new Vector3(transform.position.x + x, transform.position.y, transform.position.z + z);
+
+            return startingPosition;
+        }
+
+        private Vector3 GetRainStartingVelocity()
+        {
+            float xVelocity = UnityEngine.Random.Range(-maxXOrZStartingVelocity, maxXOrZStartingVelocity);
+            float zVelocity = UnityEngine.Random.Range(-maxXOrZStartingVelocity, maxXOrZStartingVelocity);
+            Vector3 startingVelocity = new Vector3(xVelocity, 0, zVelocity);
+
+            return startingVelocity;
         }
     }
 }

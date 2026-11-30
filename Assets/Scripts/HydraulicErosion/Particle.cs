@@ -1,11 +1,16 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Pool;
 
 namespace HydraulicErosion
 {
     public class Particle : MonoBehaviour
     {
         public RainSpawning rainSpawner;
+        
+        private IObjectPool<Particle> objectPool;
 
         private Rigidbody particleRigidBody;
         private GameObject lastHitCubeObject;
@@ -13,7 +18,7 @@ namespace HydraulicErosion
         private MarchingCubes marchingCubes;
         
         private bool hasSediment;
-        private float particleLifetimeRemainingInSeconds = 5.0f;
+        private float particleLifetime = 5.0f;
         private float erosionSpeed = 10.0f;
         private float erosionStrength = 0.0f; 
         private float depositSpeed = 2.0f;
@@ -24,16 +29,19 @@ namespace HydraulicErosion
             particleRigidBody = GetComponent<Rigidbody>();
             marchingCubes = FindAnyObjectByType<MarchingCubes>();
         }
+        
+        public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
 
-        void Update()
+        public void StartRainTimer()
         {
-            particleLifetimeRemainingInSeconds -= Time.deltaTime;
-            if (particleLifetimeRemainingInSeconds <= 0)
-            {
-                Evaporate();
-            }
+            StartCoroutine(RainCoroutine());
+        }
+
+        private IEnumerator RainCoroutine()
+        {
+            yield return new WaitForSeconds(particleLifetime);
             
-            //if off the map, destroy/evaporate
+            Evaporate();
         }
 
         private void OnCollisionEnter(Collision other)
@@ -64,7 +72,7 @@ namespace HydraulicErosion
             // float newVertexValue = Mathf.Clamp01(lastHitMarchingCube.Verticies[closestVertex] - erosionStrength);
             // lastHitMarchingCube.UpdateVertex(closestVertex, newVertexValue);
             Debug.Log("calling marching cube addToSamplePoints at: " + gameObject.transform.InverseTransformPoint(this.transform.position));
-            marchingCubes.AddToSamplePoints(gameObject.transform.InverseTransformPoint(this.transform.position), erosionStrength);
+            marchingCubes.AddToSamplePoints(transform.position, erosionStrength);
             
             hasSediment = true;
         }
@@ -93,7 +101,7 @@ namespace HydraulicErosion
             }
 
             rainSpawner.numRainParticles--;
-            Destroy(gameObject);
+            objectPool.Release(this);
         }
 
         private int FindClosestVertexWithinMarchingCube(GameObject marchingCube)
