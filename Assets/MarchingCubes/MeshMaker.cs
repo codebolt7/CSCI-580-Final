@@ -64,9 +64,9 @@ public class MeshMaker : MonoBehaviour
     
     public struct Triangle
     {
-        private Vector3 _vertex1;
-        private Vector3 _vertex2;
-        private Vector3 _vertex3;
+        public Vector3 _vertex1;
+        public Vector3 _vertex2;
+        public Vector3 _vertex3;
 
         public Triangle(Vector3 v1, Vector3 v2, Vector3 v3)
         {

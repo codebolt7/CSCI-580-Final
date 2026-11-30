@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -28,6 +29,7 @@ namespace HydraulicErosion
         {
             particleRigidBody = GetComponent<Rigidbody>();
             marchingCubes = FindAnyObjectByType<MarchingCubes>();
+            _triangles = FindAnyObjectByType<MeshMaker>().triangles;
         }
         
         public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
@@ -93,19 +95,64 @@ namespace HydraulicErosion
         // CUSTOM PHYSICS //
         private Vector3 _velocity = new Vector3(0, 0, 0);
         private Vector3 _acceleration = new Vector3(0, 0, 0);
-        private float acceleration_gravity = -0.098f;
-        private bool isColliding = false;
+        private float _accelerationGravity = -0.098f;
+        private bool _isColliding = false;
+        private bool _skipFixedUpdate = false;
+
+        private List<MeshMaker.Triangle> _triangles; //assuming only 1 meshmaker exists in scene
 
         private void FixedUpdate()
         {
-            if (!isColliding)
+            if (_skipFixedUpdate) return;
+            
+            if (!_isColliding)
             {
-                _acceleration.y = acceleration_gravity; //in air
+                _acceleration.y = _accelerationGravity; //in air
             }
 
             _velocity += _acceleration / 50; //FixedUpdate runs 50 times per second
             
+            //TODO: check if it is going to collide before moving it all the way, thus stopping it at the surface
             transform.position += _velocity;
+
+            CheckTriangleCollisions();
+        }
+
+        private void CheckTriangleCollisions()
+        {
+            //Debug.Log("Iterating through _triangles: " +  _triangles.Count);
+            //TODO: use grid to reduce checks
+            foreach (MeshMaker.Triangle triangle in _triangles)
+            {
+                if (CheckTriangleCollision(triangle))
+                {
+                    _isColliding = true;
+                    _skipFixedUpdate = true; //temporary for testing purposes
+                }
+            }
+        }
+
+        private bool CheckTriangleCollision(MeshMaker.Triangle  triangle) //just using an AABB check right now
+        {
+            float maxX = Mathf.Max(triangle._vertex1.x, triangle._vertex2.x, triangle._vertex3.x);
+            float minX = Mathf.Min(triangle._vertex1.x, triangle._vertex2.x, triangle._vertex3.x);
+            
+            float maxY = Mathf.Max(triangle._vertex1.y, triangle._vertex2.y, triangle._vertex3.y);
+            float minY = Mathf.Min(triangle._vertex1.y, triangle._vertex2.y, triangle._vertex3.y);
+            
+            float maxZ = Mathf.Max(triangle._vertex1.z, triangle._vertex2.z, triangle._vertex3.z);
+            float minZ = Mathf.Min(triangle._vertex1.z, triangle._vertex2.z, triangle._vertex3.z);
+
+            if (this.transform.position.x > minX && this.transform.position.x < maxX &&
+                this.transform.position.y > minY && this.transform.position.y < maxY &&
+                this.transform.position.z > minZ && this.transform.position.z < maxZ)
+            {
+                return true;
+            }
+            else
+            {
+                return false;
+            }
         }
     }
 }

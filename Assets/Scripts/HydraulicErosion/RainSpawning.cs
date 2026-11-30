@@ -38,7 +38,7 @@ namespace HydraulicErosion
         private void OnReleaseToPool(Particle obj)
         {
             obj.gameObject.SetActive(false);
-            obj.GetComponent<Rigidbody>().linearVelocity = new Vector3(0, 0, 0);
+            if (!obj.GetComponent<Rigidbody>().isKinematic) obj.GetComponent<Rigidbody>().linearVelocity = new Vector3(0, 0, 0);
             numRainParticles--;
         }
 
@@ -67,7 +67,7 @@ namespace HydraulicErosion
 
                 newRainParticle.gameObject.transform.position = GetRainStartingPosition();
                     
-                newRainParticle.GetComponent<Rigidbody>().linearVelocity = GetRainStartingVelocity();
+                if (!newRainParticle.GetComponent<Rigidbody>().isKinematic) newRainParticle.GetComponent<Rigidbody>().linearVelocity = GetRainStartingVelocity();
                 
                 newRainParticle.StartRainTimer();
                     
