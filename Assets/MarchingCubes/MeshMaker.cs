@@ -22,11 +22,15 @@ public class MeshMaker : MonoBehaviour
     // Call before adding triangles to mesh
     public void InstantiateMesh()
     {
-        _meshFilter = GetComponent<MeshFilter>();
-        
-        _mesh = new Mesh();
-        _mesh.name = "MarchingCubesMesh";
-        _mesh.MarkDynamic();
+        if (_meshFilter == null)
+            _meshFilter = GetComponent<MeshFilter>();
+
+        if (_mesh == null)
+        {
+            _mesh = new Mesh();
+            _mesh.name = "MarchingCubesMesh";
+            _mesh.MarkDynamic();
+        }
 
         _vertices = new List<Vector3>();
     }

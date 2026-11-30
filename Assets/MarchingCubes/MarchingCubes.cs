@@ -10,10 +10,12 @@ public class MarchingCubes : MonoBehaviour
 {
     public Vector3Int GridSize = new Vector3Int(8, 8, 8);
     public MeshMaker MeshMaker;
+    [SerializeField] private bool CreateTemplateOnStart = false;
     
     [ReadOnly] public float[,,] _samplePoints;
     [Range(0, 1)] public float VisibilityThreshold = 0.5f;
-
+    [SerializeField] private float UpdateFrequency;
+    
     [Header("Debug Gizmos")] 
     [SerializeField] private bool showGizmos = false;
     [SerializeField] private bool showHiddenSamples = false;
@@ -21,6 +23,9 @@ public class MarchingCubes : MonoBehaviour
     [SerializeField] private bool showGridLines = false;
 
     private const float MAX_CUBE_DIST = 1.44224957031f;
+
+    private bool _samplesUpdated = false;
+    private float _updateClock = 0f;
     
     public class SamplePoint
     {
@@ -311,6 +316,26 @@ public class MarchingCubes : MonoBehaviour
     void Start()
     {
 	    ResetSamplePoints();
+	    if (CreateTemplateOnStart)
+	    {
+		    GenerateSamplePoints();
+	    }
+    }
+
+    private void FixedUpdate()
+    {
+	    if (_updateClock > UpdateFrequency)
+	    {
+		    if (_samplesUpdated)
+		    {
+			    UpdateMesh();
+			    _updateClock = 0;
+		    }
+	    }
+	    else
+	    {
+		    _updateClock += Time.fixedDeltaTime;
+	    }
     }
 
     public void SetSamplePointGrid(float[,,] samplePoints)
@@ -359,7 +384,7 @@ public class MarchingCubes : MonoBehaviour
 		    _samplePoints[point.x, point.y, point.z] = Mathf.Clamp(newSample, 0f, 1f);
 	    }
 
-	    UpdateMesh();
+	    _samplesUpdated = true;
     }
 
     private Vector3Int GetRoundedSamplePoint(Vector3 position, Vector3Int roundIndex)
@@ -421,6 +446,9 @@ public class MarchingCubes : MonoBehaviour
     [Button]
     private void UpdateMesh()
     {
+	    float startTime = Time.realtimeSinceStartup;
+
+	    _samplesUpdated = false;
 	    if (_samplePoints == null)
 	    {
 		    ResetSamplePoints();
@@ -451,6 +479,8 @@ public class MarchingCubes : MonoBehaviour
 	    }
 
 	    MeshMaker.FinalizeMesh();
+	    
+	    Debug.Log($"Time to UpdateMesh: {Time.realtimeSinceStartup - startTime}");
     }
 
     private void MarchCube(int x, int y, int z)
