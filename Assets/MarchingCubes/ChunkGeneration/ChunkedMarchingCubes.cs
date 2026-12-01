@@ -31,9 +31,19 @@ public class ChunkedMarchingCubes : MonoBehaviour
 
     public ChunkTerrainGeneration MyChunkTerrainGeneration;
 
+    public Vector3 WorldUpperBound; 
+    public Vector3 WorldLowerBound;
+
+    //humidity values
+    [SerializeField] public float HumidityRate = 0.05f;
+    [SerializeField] public float InitialHumidityRelease = 0.1f;
+
     private void Start()
     {
         MyChunkTerrainGeneration = GetComponent<ChunkTerrainGeneration>();
+
+        WorldUpperBound = MyChunkTerrainGeneration.WorldSize + MyChunkTerrainGeneration.transform.position;
+        WorldLowerBound = MyChunkTerrainGeneration.WorldSize - MyChunkTerrainGeneration.transform.position;
     }
 
     public float[,,] GetChunkSamplePoints(Vector3Int chunkIndex)

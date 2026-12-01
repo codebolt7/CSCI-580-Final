@@ -84,6 +84,7 @@ Shader "Custom/MarchingCubes"
 
                 half4 white = float4(1, 1, 1, 1);
                 half4 blue = float4(0, 0, 1, 1);
+                half4 grass = float4(0.576, 0.671, 0.412, 1); 
                 //if(humidityVal > 0.5f)
                 {   
                     //return float4(0, 0, humidityVal/100, 1);
