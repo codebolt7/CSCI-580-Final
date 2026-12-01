@@ -56,11 +56,6 @@ namespace HydraulicErosion
             float sedimentChange = depositionStrength * capacityDifference;
             sediment += sedimentChange;
 
-            if (marchingCubes != null)
-            {
-                marchingCubes.AddToSamplePoints(transform.position, sedimentChange);
-            }
-
             if (chunkedMarchingCubes != null)
             {
                 chunkedMarchingCubes.AddToCube(transform.position, sedimentChange);
@@ -110,7 +105,7 @@ namespace HydraulicErosion
         {
             if (other.gameObject.CompareTag("MarchingCube"))
             {
-                marchingCubes = other.gameObject.GetComponentInParent<MarchingCubes>();
+                //marchingCubes = other.gameObject.GetComponentInParent<MarchingCubes>();
                 chunkedMarchingCubes = other.gameObject.GetComponentInParent<ChunkedMarchingCubes>();
                 
                 isOnGround = true;
@@ -155,11 +150,6 @@ namespace HydraulicErosion
 
         private void Deposit(Vector3 collisionPoint)
         {
-            if (marchingCubes)
-            {
-                marchingCubes.AddToSamplePoints(collisionPoint, depositStrength);
-            }
-
             if (chunkedMarchingCubes)
             {
                 chunkedMarchingCubes.AddToCube(collisionPoint, depositStrength);
