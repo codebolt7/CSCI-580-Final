@@ -19,10 +19,15 @@ namespace HydraulicErosion
         
         private bool hasSediment;
         private float particleLifetime = 10.0f;
+        private float depositionStrength = 0.01f;
         private float erosionSpeed = 10.0f;
         private float erosionStrength = -0.001f; 
         private float depositSpeed = 1.0f;
         private float depositStrength = 0.001f;
+        private float volume = 1.0f;
+        private float sediment = 0.0f; //proportion of volume that is sediment
+        
+        private float sedimentEquilibrium = 0.0f; //determines if particle is picking up or putting down sediment
 
         private bool isOnGround = false;
 
@@ -36,21 +41,41 @@ namespace HydraulicErosion
             depositSpeedSqr = depositSpeed * depositSpeed;
         }
 
+        private void FixedUpdate()
+        {
+            sedimentEquilibrium = volume * particleRigidBody.linearVelocity.sqrMagnitude;
+
+            if (sedimentEquilibrium < 0.0)
+            {
+                sedimentEquilibrium = 0.0f;
+            }
+
+            float capacityDifference = sedimentEquilibrium - sediment;
+
+            float sedimentChange = depositionStrength * capacityDifference;
+            sediment += sedimentChange;
+
+            if (marchingCubes != null)
+            {
+                marchingCubes.AddToSamplePoints(transform.position, sedimentChange);
+            }
+        }
+
         private void OnCollisionStay(Collision other)
         {
-            if (isOnGround)
-            {
-                float sqrMagnitude = particleRigidBody.linearVelocity.sqrMagnitude;
-                
-                if (!hasSediment && sqrMagnitude >= erosionSpeedSqr)
-                {
-                    Erode(other.GetContact(0).point);
-                }
-                else if (hasSediment && sqrMagnitude >= depositSpeedSqr)
-                {
-                    Deposit(other.GetContact(0).point);
-                }
-            }
+            // if (isOnGround)
+            // {
+            //     float sqrMagnitude = particleRigidBody.linearVelocity.sqrMagnitude;
+            //     
+            //     if (!hasSediment && sqrMagnitude >= erosionSpeedSqr)
+            //     {
+            //         Erode(other.GetContact(0).point);
+            //     }
+            //     else if (hasSediment && sqrMagnitude >= depositSpeedSqr)
+            //     {
+            //         Deposit(other.GetContact(0).point);
+            //     }
+            // }
         }
 
         public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
@@ -62,8 +87,16 @@ namespace HydraulicErosion
 
         private IEnumerator RainCoroutine()
         {
-            yield return new WaitForSeconds(particleLifetime);
-            
+            float elapsedTime = 0f;
+
+            while (elapsedTime < particleLifetime)
+            {
+                elapsedTime += Time.deltaTime;
+                volume = Mathf.Lerp(1f, 0f, elapsedTime / particleLifetime);
+                yield return null;
+            }
+
+            volume = 0f;
             Evaporate();
         }
 
@@ -75,14 +108,14 @@ namespace HydraulicErosion
                 
                 isOnGround = true;
                 
-                if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed && !hasSediment)
-                {
-                    Erode(other.GetContact(0).point);
-                }
-                else if (hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
-                {
-                    Deposit(other.GetContact(0).point);
-                }
+                // if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed && !hasSediment)
+                // {
+                //     Erode(other.GetContact(0).point);
+                // }
+                // else if (hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
+                // {
+                //     Deposit(other.GetContact(0).point);
+                // }
             }
             else if (other.gameObject.CompareTag("BottomOfWorld"))
             {
