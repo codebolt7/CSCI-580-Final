@@ -11,12 +11,14 @@ namespace HydraulicErosion
     {
         public GameObject rainParticle;
         public int maxRainParticles;
-        public int rainParticlesPerUpdate;
+        public float rainParticlesPerUpdate;
         public float maxParticleDistanceFromSpawner;
         public float rainXVelocity;
         public float rainZVelocity;
         public float rainXVelocityVariation;
         public float rainZVelocityVariation;
+
+        private float untilNextRainParticle;
         
         
         public int numRainParticles;
@@ -59,23 +61,42 @@ namespace HydraulicErosion
 
         void FixedUpdate()
         {
-            for (int i = 0; i < rainParticlesPerUpdate; i++)
+            if (rainParticlesPerUpdate < 1)
             {
-                if (numRainParticles >= maxRainParticles) break;
-                    
-                Particle newRainParticle = objectPool.Get();
+                untilNextRainParticle += rainParticlesPerUpdate;
+            }
+            else
+            {
+                for (int i = 0; i < rainParticlesPerUpdate; i++)
+                {
+                    SpawnRainParticle();
+                }
+            }
 
-                newRainParticle.gameObject.transform.position = GetRainStartingPosition();
-                    
-                if (!newRainParticle.GetComponent<Rigidbody>().isKinematic) newRainParticle.GetComponent<Rigidbody>().linearVelocity = GetRainStartingVelocity();
-                
-                newRainParticle.StartRainTimer();
-                    
-                numRainParticles++;
-
+            if (untilNextRainParticle > 1)
+            {
+                SpawnRainParticle();
+                untilNextRainParticle -= 1;
             }
         }
 
+
+        private void SpawnRainParticle()
+        {
+            if (numRainParticles >= maxRainParticles) return;
+                    
+            Particle newRainParticle = objectPool.Get();
+
+            newRainParticle.gameObject.transform.position = GetRainStartingPosition();
+                    
+                if (!newRainParticle.GetComponent<Rigidbody>().isKinematic) newRainParticle.GetComponent<Rigidbody>().linearVelocity = GetRainStartingVelocity();
+            newRainParticle.GetComponent<Rigidbody>().linearVelocity = GetRainStartingVelocity();
+                
+            newRainParticle.StartRainTimer();
+                    
+            numRainParticles++;
+        }
+        
         private Vector3 GetRainStartingPosition()
         {
             float x = UnityEngine.Random.Range(-maxParticleDistanceFromSpawner, maxParticleDistanceFromSpawner);

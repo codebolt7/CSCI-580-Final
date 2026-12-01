@@ -1,42 +1,12 @@
 using System;
-using System.Numerics;
-using NaughtyAttributes;
-using UnityEditor.PackageManager.UI;
-using UnityEngine;
-using Vector3 = UnityEngine.Vector3;
 using System.Collections.Generic;
+using UnityEngine;
 
-public class MarchingCubes : MonoBehaviour
+
+
+public class Chunk : MonoBehaviour
 {
-    public Vector3Int GridSize = new Vector3Int(8, 8, 8);
-    public MeshMaker MeshMaker;
-    [SerializeField] private bool CreateTemplateOnStart = false;
-    
-    [ReadOnly] public float[,,] _samplePoints;
-    [Range(0, 1)] public float VisibilityThreshold = 0.5f;
-    [SerializeField] private float UpdateFrequency;
-    
-    [Header("Debug Gizmos")] 
-    [SerializeField] private bool showGizmos = false;
-    [SerializeField] private bool showHiddenSamples = false;
-    [SerializeField] private bool showVisibleSamples = false;
-    [SerializeField] private bool showGridLines = false;
-
-    private const float MAX_CUBE_DIST = 1.44224957031f;
-
-    private bool _samplesUpdated = false;
-    private float _updateClock = 0f;
-    
-    public class SamplePoint
-    {
-        public float meshValue;
-
-        public SamplePoint()
-        {
-            meshValue = 0.0f;
-        }
-    }
-    
+	#region ======== [ TRIANGULATION TABLE ] ========
     // Triangulation Table from https://gist.github.com/dwilliamson/c041e3454a713e58baf6e4f8e5fffecd
     private static Vector3Int[] VertexPositions = new Vector3Int[]
     {
@@ -311,176 +281,61 @@ public class MarchingCubes : MonoBehaviour
 		new() { 8, 3, 0, -1 },
 		new() { -1 },
 	};
-    
-    
-    public void StartMarchingCube() //called from chunk based rendering
-    {
-	    ResetSamplePoints();
-	    if (CreateTemplateOnStart)
-	    {
-		    GenerateSamplePoints();
-	    }
-	    
-	    UpdateMesh(); //needed to get triangles in MeshMaker
-    }
+    #endregion
 
-    private void FixedUpdate()
-    {
-	    if (_updateClock > UpdateFrequency)
-	    {
-		    if (_samplesUpdated)
-		    {
-			    UpdateMesh();
-			    _updateClock = 0;
-		    }
-	    }
-	    else
-	    {
-		    _updateClock += Time.fixedDeltaTime;
-	    }
-    }
+    public Vector3Int Size;
+    public Vector3Int Index;
+    public float Threshold;
 
-    public void SetSamplePointGrid(float[,,] samplePoints)
+    private float[,,] samplePoints;
+    private MeshMaker _meshMaker;
+    private ChunkedMarchingCubes _marchingCubes;
+    
+    public void Initalize(ChunkedMarchingCubes marchingCubes, Vector3Int index)
     {
-	    _samplePoints = samplePoints;
+	    _marchingCubes = marchingCubes;
+	    Threshold = marchingCubes.VisibilityThreshold;
+	    Size = marchingCubes.ChunkSize;
+	    Index = index;
+	    transform.position = new Vector3(
+		    index.x * Size.x, index.y * Size.y, index.z * Size.z);
+	    gameObject.name = $"Chunk {index}";
+	    _meshMaker = GetComponent<MeshMaker>();
 	    
 	    UpdateMesh();
     }
-
-    public void SetSamplePoint(Vector3Int indexes, float value)
-    {
-	    SetSamplePoint(indexes.x, indexes.y, indexes.z, value);
-    }
-
-    public void SetSamplePoint(int x, int y, int z, float value)
-    {
-	    _samplePoints[x, y, z] = value;
-    }
-	
-    /// <summary>
-    /// Adds to the sample points surrounding this object
-    /// </summary>
-    /// <param name="position">Position in between the sample points</param>
-    /// <param name="value">Total value that will be added onto the sample points</param>
-    public void AddToSamplePoints(Vector3 position, float value)
-    {
-	    Vector3Int[] points =
-	    {
-		    GetRoundedSamplePoint(position, new Vector3Int(0, 0, 0)),
-		    GetRoundedSamplePoint(position, new Vector3Int(1, 0, 0)),
-		    GetRoundedSamplePoint(position, new Vector3Int(0, 1, 0)),
-		    GetRoundedSamplePoint(position, new Vector3Int(1, 1, 0)),
-		    GetRoundedSamplePoint(position, new Vector3Int(0, 0, 1)),
-		    GetRoundedSamplePoint(position, new Vector3Int(1, 0, 1)),
-		    GetRoundedSamplePoint(position, new Vector3Int(0, 1, 1)),
-		    GetRoundedSamplePoint(position, new Vector3Int(1, 1, 1)),
-	    };
-	    
-	    foreach (Vector3Int point in points)
-	    {
-		    float distance = (position - (Vector3)point).magnitude;
-		    float influence = Mathf.InverseLerp(MAX_CUBE_DIST, 0, distance);
-		    float newSample = _samplePoints[point.x, point.y, point.z] + value * influence; 
-		    _samplePoints[point.x, point.y, point.z] = Mathf.Clamp(newSample, 0f, 1f);
-	    }
-
-	    _samplesUpdated = true;
-    }
-
-    private Vector3Int GetRoundedSamplePoint(Vector3 position, Vector3Int roundIndex)
-    {
-	    int x = roundIndex.x <= 0 ? Mathf.FloorToInt(position.x) : Mathf.CeilToInt(position.x);
-	    int y = roundIndex.y <= 0 ? Mathf.FloorToInt(position.y) : Mathf.CeilToInt(position.y);
-	    int z = roundIndex.z <= 0 ? Mathf.FloorToInt(position.z) : Mathf.CeilToInt(position.z);
-	    
-	    // In the case where one of the values are already an integer, the same value would return twice,
-	    // so this is help prevent that by rejecting the ceiling value
-	    if (roundIndex.x > 0 && Mathf.FloorToInt(position.x) == Mathf.CeilToInt(position.x))
-	    {
-		    x = -1;
-	    }
-	    if (roundIndex.y > 0 && Mathf.FloorToInt(position.y) == Mathf.CeilToInt(position.y))
-	    {
-		    y = -1;
-	    }
-	    if (roundIndex.z > 0 && Mathf.FloorToInt(position.z) == Mathf.CeilToInt(position.z))
-	    {
-		    z = -1;
-	    }
-	    
-	    return new Vector3Int(x, y, z);
-    }
-
-    [Button]
-    private void GenerateSamplePoints()
-    {
-	    ResetSamplePoints();
-	    
-	    GetComponent<TerrainGenerator>().GenerateAndLoadTerrain();
-	    
-	    // for (int x = 0; x < _samplePoints.GetLength(0); x++)
-	    // {
-		   //  for (int y = 0; y < _samplePoints.GetLength(1); y++)
-		   //  {
-			  //   for (int z = 0; z < _samplePoints.GetLength(2); z++)
-			  //   {
-				 //    _samplePoints[x, y, z] = Get3DNoise(x, y, z);
-			  //   }
-		   //  }
-	    // }
-    }
-	
-    public void ResetSamplePoints()
-    {
-        _samplePoints = new float[GridSize.x + 1, GridSize.y + 1, GridSize.z + 1];
-    }
     
-    private float Get3DNoise(int x, int y, int z)
-    {
-	    float a = (float)x / _samplePoints.GetLength(0);
-	    float b = (float)y / _samplePoints.GetLength(1);
-	    float c = (float)z / _samplePoints.GetLength(2);
-        
-	    float value = Mathf.PerlinNoise(a, b) + Mathf.PerlinNoise(a, c) + Mathf.PerlinNoise(b, c);
-	    return value / 3;
-    }
-	
-    [Button]
-    private void UpdateMesh()
+    public void UpdateMesh()
     {
 	    float startTime = Time.realtimeSinceStartup;
+		
+	    _meshMaker.InstantiateMesh();
 
-	    _samplesUpdated = false;
-	    if (_samplePoints == null)
-	    {
-		    ResetSamplePoints();
-	    }
-
-	    MeshMaker.InstantiateMesh();
+	    samplePoints = _marchingCubes.GetChunkSamplePoints(Index);
 	    
-	    for (int x = 0; x < _samplePoints.GetLength(0); x++)
+	    for (int x = 0; x < samplePoints.GetLength(0); x++)
 	    {
-		    for (int y = 0; y < _samplePoints.GetLength(1); y++)
+		    for (int y = 0; y < samplePoints.GetLength(1); y++)
 		    {
-			    for (int z = 0; z < _samplePoints.GetLength(2); z++)
+			    for (int z = 0; z < samplePoints.GetLength(2); z++)
 			    {
-				    float v = _samplePoints[x, y, z];
+				    float v = samplePoints[x, y, z];
 			    }
 		    }
 	    }
 
-	    for (int x = 0; x < GridSize.x; x++)
+	    for (int x = 0; x < Size.x; x++)
 	    {
-		    for (int y = 0; y < GridSize.y; y++)
+		    for (int y = 0; y < Size.y; y++)
 		    {
-			    for (int z = 0; z < GridSize.z; z++)
+			    for (int z = 0; z < Size.z; z++)
 			    {
 				    MarchCube(x, y, z);
 			    }
 		    }
 	    }
 
-	    MeshMaker.FinalizeMesh();
+	    _meshMaker.FinalizeMesh();
 	    
 	    Debug.Log($"Time to UpdateMesh: {Time.realtimeSinceStartup - startTime}");
     }
@@ -492,7 +347,7 @@ public class MarchingCubes : MonoBehaviour
 	    
 	    for (int v = 0; v < values.Length; v++)
 	    {
-		    if (values[v] >= VisibilityThreshold)
+		    if (values[v] >= Threshold)
 		    {
 			    triangulationIndex += (int)Mathf.Pow(2, v);
 		    }
@@ -503,132 +358,47 @@ public class MarchingCubes : MonoBehaviour
 	    {
 		    if (triangulation[i] < 0) break;
 			
-		    Gizmos.color = new Color(0, 1, 0, 0.25f);
 		    Vector3 pointA = GetPointFromEdge(values, positions, triangulation[i]);
 		    Vector3 pointB = GetPointFromEdge(values, positions, triangulation[i + 1]);
 		    Vector3 pointC = GetPointFromEdge(values, positions, triangulation[i + 2]);
 			
-		    Gizmos.color = Color.green;
-		    MeshMaker.AddTriangle(pointA, pointB, pointC);
+		    _meshMaker.AddTriangle(pointA, pointB, pointC);
 	    }
-    }
-
-    private void MarchCubeGizmos(int x, int y, int z)
-    {
-        GetCubeValues(x, y, z, out float[] values, out Vector3[] positions);
-        int triangulationIndex = 0;
-	    
-        for (int v = 0; v < values.Length; v++)
-        {
-            if (values[v] >= VisibilityThreshold)
-            {
-                triangulationIndex += (int)Mathf.Pow(2, v);
-
-                if (showVisibleSamples)
-                {
-	                float t = Mathf.InverseLerp(VisibilityThreshold, 1.0f, values[v]);
-	                Gizmos.color = Color.Lerp(Color.black, Color.white, t);
-	                Gizmos.DrawSphere(positions[v], 0.1f);
-                }
-            }
-            else if (showHiddenSamples)
-            {
-                Gizmos.color = Color.black;
-                Gizmos.DrawWireSphere(positions[v], 0.1f);
-            }
-        }
-		
-        List<int> triangulation = TriangleTable[triangulationIndex];
-        for (int i = 0; i < triangulation.Count; i += 3)
-        {
-            if (triangulation[i] < 0) break;
-			
-            Gizmos.color = new Color(0, 1, 0, 0.25f);
-            Vector3 pointA = GetPointFromEdge(values, positions, triangulation[i]);
-            Vector3 pointB = GetPointFromEdge(values, positions, triangulation[i + 1]);
-            Vector3 pointC = GetPointFromEdge(values, positions, triangulation[i + 2]);
-			
-            Gizmos.color = Color.green;
-            Gizmos.DrawWireSphere(pointA, 0.025f);
-            Gizmos.DrawWireSphere(pointB, 0.025f);
-            Gizmos.DrawWireSphere(pointC, 0.025f);
-
-            Gizmos.DrawLine(pointA, pointB);
-            Gizmos.DrawLine(pointB, pointC);
-            Gizmos.DrawLine(pointC, pointA);
-        }
     }
 
     private void GetCubeValues(int x, int y, int z, out float[] values, out Vector3[] positions)
     {
-        values = new float[8];
-        positions = new Vector3[8];
-        for (int i = 0; i < values.Length; i++)
-        {
-            positions[i] = new Vector3(x + VertexPositions[i].x, y + VertexPositions[i].y, z + VertexPositions[i].z);
-            values[i] = _samplePoints[(int)positions[i].x, (int)positions[i].y, (int)positions[i].z];
-        }
+	    values = new float[8];
+	    positions = new Vector3[8];
+	    for (int i = 0; i < values.Length; i++)
+	    {
+		    positions[i] = new Vector3(x + VertexPositions[i].x, y + VertexPositions[i].y, z + VertexPositions[i].z);
+		    values[i] = samplePoints[(int)positions[i].x, (int)positions[i].y, (int)positions[i].z];
+	    }
     }
 
     private Vector3 GetPointFromEdge(float[] vertexValues, Vector3[] vertexPositions, int edgeIndex)
     {
-        int p0 = Edges[edgeIndex].x;
-        int p1 = Edges[edgeIndex].y;
-
-        if (showGridLines)
-        {
-	        Gizmos.DrawLine(vertexPositions[p0], vertexPositions[p1]);
-        }
+	    int p0 = Edges[edgeIndex].x;
+	    int p1 = Edges[edgeIndex].y;
 	    
-        Vector3 pointA = vertexPositions[p0];
-        Vector3 pointB = vertexPositions[p1];
+	    Vector3 pointA = vertexPositions[p0];
+	    Vector3 pointB = vertexPositions[p1];
         
-        // TODO: Figure out how to get values back
-        float valueA = vertexValues[p0];
-        float valueB = vertexValues[p1];
+	    float valueA = vertexValues[p0];
+	    float valueB = vertexValues[p1];
 
-        float t = (valueA + valueB) / 2;
-        if (valueA < valueB)
-        {
-            t = 1.0f - t;
-        }
-	    
-        return Vector3.Lerp(pointA, pointB, t);
-    }
-
-    void OnDrawGizmos()
-    {
-	    if (!showGizmos)
+	    float t = (valueA + valueB) / 2;
+	    if (valueA < valueB)
 	    {
-		    return;
+		    t = 1.0f - t;
 	    }
 	    
-        if (_samplePoints == null)
-        {
-	        ResetSamplePoints();
-        }
-        
-        Gizmos.color = Color.white;
-        for (int x = 0; x < _samplePoints.GetLength(0); x++)
-        {
-            for (int y = 0; y < _samplePoints.GetLength(1); y++)
-            {
-                for (int z = 0; z < _samplePoints.GetLength(2); z++)
-                {
-                    float v = _samplePoints[x, y, z];
-                }
-            }
-        }
+	    return Vector3.Lerp(pointA, pointB, t);
+    }
 
-        for (int x = 0; x < GridSize.x; x++)
-        {
-	        for (int y = 0; y < GridSize.y; y++)
-	        {
-		        for (int z = 0; z < GridSize.z; z++)
-		        {
-			        MarchCubeGizmos(x, y, z);
-		        }
-	        }
-        }
+    void Start()
+    {
+        _meshMaker = GetComponent<MeshMaker>();
     }
 }

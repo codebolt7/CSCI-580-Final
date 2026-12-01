@@ -1,9 +1,12 @@
 using System.Collections.Generic;
+using HydraulicErosion;
 using UnityEngine;
 
 public class CloudGenerator : Perlin3D
 {
+    [Header("Cloud-Specific Noise Parameters")]
     [SerializeField] private float noiseScale = 10;
+    [SerializeField, Range(0,1)] private float noiseSampleFrequency = 0.5f;
     
     [Header("Clouds")]
     [SerializeField] private Material cloudMat;
@@ -12,19 +15,22 @@ public class CloudGenerator : Perlin3D
     [SerializeField] private int cloudSizeRain = 10;    // min cloud size (cell count) to place a rain spawner
     private Texture3D _densityTexture;
     private int _textureSize;
-    
-    [Header("Wind")]
+
+    [Header("Wind")] 
     [SerializeField] private Vector3 windSpeed = Vector3.zero;
     private Vector3 _windOffset = Vector3.zero;
+    private Vector3 _currWindSpeed =  Vector3.zero;
 
-    [Header("Rain")] [SerializeField] private GameObject rainSpawnerPrefab;
+    [Header("Rain")] 
+    [SerializeField] private GameObject rainSpawnerPrefab;
+    private RainSpawning _rainSpawnScript;
     private List<GameObject> _spawners = new();
 
     private void Start()
     {
-        noiseArrSizeX = (int)(transform.localScale.x * noiseScale);
-        noiseArrSizeY = (int)(transform.localScale.y * noiseScale);
-        noiseArrSizeZ = (int)(transform.localScale.z * noiseScale);
+        _rainSpawnScript =  rainSpawnerPrefab.GetComponent<RainSpawning>();
+        
+        UIManager.Instance.OnRegenerate += UpdateInputValues;
         
         CreateClouds();
     }
@@ -34,11 +40,24 @@ public class CloudGenerator : Perlin3D
         UpdateWindOffset();
     }
 
+    private void UpdateInputValues()
+    {
+        if (!_generationComplete) return;
+
+        noiseScale = UIManager.Instance.GetCloudScale();
+        _currWindSpeed = windSpeed * UIManager.Instance.GetWindSpeed();
+        cloudThreshold = UIManager.Instance.GetCloudThreshold();
+        rainThreshold = UIManager.Instance.GetRainThreshold();
+        _rainSpawnScript.maxParticleDistanceFromSpawner = UIManager.Instance.GetRainSpread();
+        
+        CreateClouds();
+    }
+
     private void UpdateWindOffset()
     {
         if (!_generationComplete) return;
         
-        Vector3 windMovement = windSpeed * Time.deltaTime;
+        Vector3 windMovement = _currWindSpeed * Time.deltaTime;
         _windOffset += windMovement;
 
         cloudMat.SetVector("_WindOffset", _windOffset);
@@ -59,6 +78,10 @@ public class CloudGenerator : Perlin3D
     private void CreateClouds()
     {
         _generationComplete = false;
+        
+        noiseArrSizeX = (int)(transform.localScale.x * noiseScale);
+        noiseArrSizeY = (int)(transform.localScale.y * noiseScale);
+        noiseArrSizeZ = (int)(transform.localScale.z * noiseScale);
 
         _windOffset = Vector3.zero;
         _densityTexture = CreatePerlinTexture();
@@ -161,8 +184,6 @@ public class CloudGenerator : Perlin3D
         
         GenerateGradientGrid();
         NoiseArray = new float[noiseArrSizeX, noiseArrSizeY, noiseArrSizeZ];
-
-        float scale = 1 / (float)gradientGridSize;
         
         for (int z = 0; z < noiseArrSizeZ; z++)
         {
@@ -170,7 +191,7 @@ public class CloudGenerator : Perlin3D
             {
                 for (int x = 0; x < noiseArrSizeX; x++)
                 {
-                    float noise = CalcPerlinAtPos(x * scale, y * scale, z * scale);
+                    float noise = CalcPerlinAtPos(x * noiseSampleFrequency, y * noiseSampleFrequency, z * noiseSampleFrequency);
                     int index = x + y * noiseArrSizeX + z * noiseArrSizeX * noiseArrSizeY;
                     
                     noiseValues[index] = noise;

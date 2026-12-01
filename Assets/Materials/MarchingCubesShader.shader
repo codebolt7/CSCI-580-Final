@@ -1,10 +1,13 @@
 // This shader fills the mesh shape with a color predefined in the code.
-Shader "Custom/URPUnlitShaderBasic"
+Shader "Custom/MarchingCubes"
 {
     // The properties block of the Unity shader. In this example this block is empty
     // because the output color is predefined in the fragment shader code.
     Properties
-    { }
+    { 
+        HumidityValue ("Humidity Value", Float) = 0.0
+        _HumidityTexture ("Humidity Texture", 3D) = "" {}
+    }
 
     // The SubShader block containing the Shader code. 
     SubShader
@@ -22,10 +25,17 @@ Shader "Custom/URPUnlitShaderBasic"
             // This line defines the name of the fragment shader. 
             #pragma fragment frag
 
+            float HumidityValue;
+
             // The Core.hlsl file contains definitions of frequently used HLSL
             // macros and functions, and also contains #include references to other
             // HLSL files (for example, Common.hlsl, SpaceTransforms.hlsl, etc.).
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"            
+
+
+            TEXTURE3D(_HumidityTexture);
+            SAMPLER(sampler_HumidityTexture);
+            float4 _HumidityTextureSize;
 
             // The structure definition defines which variables it contains.
             // This example uses the Attributes structure as an input structure in
@@ -67,8 +77,31 @@ Shader "Custom/URPUnlitShaderBasic"
                 // Defining the color variable and returning it.
                 float3 pos = IN.positionWorld;
 
-                color.xyz = (pos/10 % 1).xyz;
-                color.w = 1.0;
+                float3 textureIndex = (pos + 1.0) / _HumidityTextureSize.xyz;
+
+                float humidityVal = SAMPLE_TEXTURE3D(_HumidityTexture, sampler_HumidityTexture, textureIndex).xyz;
+                //float humidityMagnitude = saturate(humidityVal);
+
+                half4 white = float4(1, 1, 1, 1);
+                half4 blue = float4(0, 0, 1, 1);
+                //if(humidityVal > 0.5f)
+                {   
+                    //return float4(0, 0, humidityVal/100, 1);
+                }
+                humidityVal /= 100.0f;
+                return lerp(white, blue, humidityVal);
+
+                if(pos.y > HumidityValue)
+                {
+                    //color = float4(0, 0, 1, 1);
+                }
+                else
+                {
+                    //color = float4(1, 0, 0, 1);
+                }
+
+                //color.xyz = (pos/10 % 1).xyz;
+                //color.w = 1.0;
 
                 
                 return color;

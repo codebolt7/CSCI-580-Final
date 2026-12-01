@@ -128,7 +128,7 @@ MonoBehaviour:
   rainParticle: {fileID: 3533400047285258350, guid: 821b2ccb245b14f44865c3febfd8f43e, type: 3}
   maxRainParticles: 1000
   rainParticlesPerUpdate: 1
-  maxParticleDistanceFromSpawner: 1.5
+  maxParticleDistanceFromSpawner: 5
   rainXVelocity: 0
   rainZVelocity: 0
   rainXVelocityVariation: 0
