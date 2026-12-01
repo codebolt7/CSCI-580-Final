@@ -362,6 +362,11 @@ public class MarchingCubes : MonoBehaviour
     /// <param name="value">Total value that will be added onto the sample points</param>
     public void AddToSamplePoints(Vector3 position, float value)
     {
+	    if (TryGetComponent(out TerrainGenerator terrain))
+	    {
+		    position -= terrain.chunkOffset;
+	    }
+	    
 	    Vector3Int[] points =
 	    {
 		    GetRoundedSamplePoint(position, new Vector3Int(0, 0, 0)),
@@ -386,7 +391,7 @@ public class MarchingCubes : MonoBehaviour
 		    }
 		    float distance = (position - (Vector3)point).magnitude;
 		    float influence = Mathf.InverseLerp(MAX_CUBE_DIST, 0, distance);
-
+			
 		    float newSample = _samplePoints[point.x, point.y, point.z] + value * influence; 
 		    _samplePoints[point.x, point.y, point.z] = Mathf.Clamp(newSample, 0f, 1f);
 	    }
@@ -396,11 +401,6 @@ public class MarchingCubes : MonoBehaviour
 
     private Vector3Int GetRoundedSamplePoint(Vector3 position, Vector3Int roundIndex)
     {
-	    if (TryGetComponent<TerrainGenerator>(out TerrainGenerator terrain))
-	    {
-		    position -= terrain.chunkOffset;
-	    }
-	    
 	    int x = roundIndex.x <= 0 ? Mathf.FloorToInt(position.x) : Mathf.CeilToInt(position.x);
 	    int y = roundIndex.y <= 0 ? Mathf.FloorToInt(position.y) : Mathf.CeilToInt(position.y);
 	    int z = roundIndex.z <= 0 ? Mathf.FloorToInt(position.z) : Mathf.CeilToInt(position.z);
