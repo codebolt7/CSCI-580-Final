@@ -119,54 +119,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &191384440
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 191384444}
-  - component: {fileID: 191384441}
-  m_Layer: 0
-  m_Name: TerrainGenerator
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &191384441
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 191384440}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2631a14daf7341f4cb6ddf7320ff13fa, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TerrainGenerator
-  gridSize: 48
-  seed: -1
-  noiseScale: 0.05
-  heightMultiplier: 20
---- !u!4 &191384444
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 191384440}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.06, y: -4.57, z: -7.95}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!43 &554633832
 Mesh:
   m_ObjectHideFlags: 0
@@ -610,6 +562,7 @@ GameObject:
   m_Component:
   - component: {fileID: 897460857}
   - component: {fileID: 897460858}
+  - component: {fileID: 897460859}
   m_Layer: 0
   m_Name: MarchingCubes
   m_TagString: Untagged
@@ -654,6 +607,22 @@ MonoBehaviour:
   showHiddenSamples: 0
   showVisibleSamples: 0
   showGridLines: 0
+--- !u!114 &897460859
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 897460856}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2631a14daf7341f4cb6ddf7320ff13fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TerrainGenerator
+  gridSize: 48
+  seed: -1
+  noiseScale: 0.03
+  heightMultiplier: 15
 --- !u!1 &1363709563
 GameObject:
   m_ObjectHideFlags: 0
@@ -1064,4 +1033,3 @@ SceneRoots:
   - {fileID: 1363709565}
   - {fileID: 2054842780}
   - {fileID: 1691673258}
-  - {fileID: 191384444}

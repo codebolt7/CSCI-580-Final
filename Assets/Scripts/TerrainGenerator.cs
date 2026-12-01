@@ -14,7 +14,7 @@ public class TerrainGenerator : MonoBehaviour
     [SerializeField] float heightMultiplier = 7;
     
     [Button]
-    private void GenerateAndLoadTerrain()
+    public void GenerateAndLoadTerrain()
     {
         var randomness = new System.Random();
         
