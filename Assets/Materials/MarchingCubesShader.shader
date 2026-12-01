@@ -7,6 +7,8 @@ Shader "Custom/MarchingCubes"
     { 
         HumidityValue ("Humidity Value", Float) = 0.0
         _HumidityTexture ("Humidity Texture", 3D) = "" {}
+        _cloudShadowTexture ("Cloud Shadow Texture", 3D) = "" {}
+        [HideInInspector] _Cull ("Cull", Float) = 2
     }
 
     // The SubShader block containing the Shader code. 
@@ -31,11 +33,20 @@ Shader "Custom/MarchingCubes"
             // macros and functions, and also contains #include references to other
             // HLSL files (for example, Common.hlsl, SpaceTransforms.hlsl, etc.).
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"            
-
+            #define _SPECULAR_COLOR 1
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE3D(_HumidityTexture);
             SAMPLER(sampler_HumidityTexture);
             float4 _HumidityTextureSize;
+            TEXTURE3D(_cloudShadowTexture);
+            SAMPLER(sampler_cloudShadowTexture);
+            float4 _cloudShadowTextureSize;
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _CloudShadowOffset;            
+                float _CloudThreshold;
+            CBUFFER_END
 
             // The structure definition defines which variables it contains.
             // This example uses the Attributes structure as an input structure in
@@ -44,7 +55,8 @@ Shader "Custom/MarchingCubes"
             {
                 // The positionOS variable contains the vertex positions in object
                 // space.
-                float4 positionOS   : POSITION;                 
+                float4 positionOS   : POSITION;   
+                float3 normalOS : NORMAL;
             };
 
             struct Varyings
@@ -52,6 +64,7 @@ Shader "Custom/MarchingCubes"
                 // The positions in this struct must have the SV_POSITION semantic.
                 float4 positionHCS  : SV_POSITION;
                 float3 positionWorld : TEXCOORD1;
+                float3 normalWorld : TEXCOORD2;
             };            
 
             // The vertex shader definition with properties defined in the Varyings 
@@ -65,6 +78,7 @@ Shader "Custom/MarchingCubes"
                 // from object space to homogenous space
                 OUT.positionHCS = TransformObjectToHClip(IN.positionOS.xyz);
                 OUT.positionWorld = TransformObjectToWorld(IN.positionOS.xyz);
+                OUT.normalWorld = TransformObjectToWorldNormal(IN.normalOS);
                 // Returning the output.
                 return OUT;
             }
@@ -80,34 +94,93 @@ Shader "Custom/MarchingCubes"
                 float3 textureIndex = (pos + 1.0) / _HumidityTextureSize.xyz;
 
                 float humidityVal = SAMPLE_TEXTURE3D(_HumidityTexture, sampler_HumidityTexture, textureIndex).xyz;
-                //float humidityMagnitude = saturate(humidityVal);
-
-                half4 white = float4(1, 1, 1, 1);
-                half4 blue = float4(0, 0, 1, 1);
-                half4 grass = float4(0.576, 0.671, 0.412, 1); 
-                //if(humidityVal > 0.5f)
-                {   
-                    //return float4(0, 0, humidityVal/100, 1);
-                }
                 humidityVal /= 100.0f;
-                return lerp(white, blue, humidityVal);
+             
+                half4 water = float4(0.522, 0.604, 0.659,1);
+                half4 sand = float4(0.812, 0.745, 0.502, 1);
+                half4 grass = float4(0.447, 0.549, 0.165, 1); 
+                half4 mountain = float4(0.302, 0.282, 0.247, 1);
+                half4 mountainTop = float4(0.906, 0.859, 1, 1);
 
-                if(pos.y > HumidityValue)
+                float currHeight = saturate(pos.y / _HumidityTextureSize.y);
+                float height1 = 0.15; //sand
+                float height2 = 0.25; //sand - grass
+                float height3 = 0.3; //grass
+                float height4 = 0.4; // grass - mountain
+                float height5 = 0.5; //mountain
+                float height6 = 0.75; // mountain - mountaintop
+                float height7 = 0.8; //mountaintop
+
+                half4 landColor= sand;
+
+                if (currHeight < height1) // sand
                 {
-                    //color = float4(0, 0, 1, 1);
+                    landColor= sand;
                 }
-                else
+                if(currHeight < height2 ) //sand - grass
                 {
-                    //color = float4(1, 0, 0, 1);
+                    float t = saturate((currHeight - height1) / (height2 - height1));
+                    landColor= lerp(sand, grass, t);
+                }
+                else if (currHeight < height3) // grass
+                {
+                    landColor= grass;
+                }
+                else if (currHeight < height4) // grass - mountain
+                {
+                    float t = saturate((currHeight   - height3) / (height4 - height3));
+                    landColor= lerp(grass, mountain, t);
+                }
+                else if (currHeight < height5) //  mountain
+                {
+                    landColor= mountain;
+                }
+                else if (currHeight < height6) // mountain - mountaintop
+                {
+                    float t = saturate((currHeight   - height5) / (height6 - height5));
+                    landColor= lerp(mountain, mountainTop, t);
+                }
+                else  // mountaintop
+                {
+                    landColor= mountainTop;
                 }
 
-                //color.xyz = (pos/10 % 1).xyz;
-                //color.w = 1.0;
+                float cloudShadowVal = SAMPLE_TEXTURE3D(_cloudShadowTexture, sampler_cloudShadowTexture, textureIndex).xyz;
+                cloudShadowVal = max(0.0, cloudShadowVal - _CloudThreshold);       
+                half4 shadowColor = float4(0.192, 0.271, 0.322,1);
+                float maskStrength = 1.0;
 
-                
-                return color;
+                float mask = saturate(cloudShadowVal);
+                half4 tintedColor = lerp(landColor, shadowColor, mask);
+                half4 shadowedColor = lerp(landColor, shadowColor, mask * maskStrength);
+
+                //blend land + water colors
+                half4 finalColor = lerp(landColor, water, humidityVal);
+
+                //PHONG + shadows
+                InputData lightingInput = (InputData)0;
+                lightingInput.positionWS = IN.positionWorld;
+                lightingInput.normalWS = IN.normalWorld; 
+                lightingInput.viewDirectionWS = GetWorldSpaceNormalizeViewDir(IN.positionWorld);
+                lightingInput.bakedGI = SampleSH(lightingInput.normalWS);
+                lightingInput.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(IN.positionHCS);
+                lightingInput.shadowMask = half4(1, 1, 1, 1);
+                lightingInput.shadowCoord =TransformWorldToShadowCoord(IN.positionWorld);
+
+                SurfaceData surface = (SurfaceData)0;
+                surface.albedo = finalColor.rgb;
+                surface.alpha = 1;
+                surface.normalTS = half3(0, 0, 1);
+                surface.occlusion = 1;
+                surface.specular = half3(0.2, 0.2, 0.2);
+                surface.smoothness = 0.5;
+
+                finalColor = UniversalFragmentBlinnPhong(lightingInput, surface);
+                return finalColor;
+                              
             }
             ENDHLSL
         }
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
     }
 }
