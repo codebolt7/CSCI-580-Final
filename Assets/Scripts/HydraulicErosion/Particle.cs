@@ -36,6 +36,9 @@ namespace HydraulicErosion
         private float erosionSpeedSqr;
         private float depositSpeedSqr;
 
+        //humidity values
+        private float humidityRate = 0.05f;
+        private float initialHumidityRelease = 0.1f;
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();
@@ -65,6 +68,13 @@ namespace HydraulicErosion
 
         private void OnCollisionStay(Collision other)
         {
+            if (chunkedMarchingCubes)
+            {
+                chunkedMarchingCubes.MyChunkTerrainGeneration.Humidity[
+                    (int)transform.position.x, (int)transform.position.y, (int)transform.position.z]
+                    += (humidityRate * Time.deltaTime);
+            }
+
             // if (isOnGround)
             // {
             //     float sqrMagnitude = particleRigidBody.linearVelocity.sqrMagnitude;
@@ -108,7 +118,9 @@ namespace HydraulicErosion
             {
                 //marchingCubes = other.gameObject.GetComponentInParent<MarchingCubes>();
                 chunkedMarchingCubes = other.gameObject.GetComponentInParent<ChunkedMarchingCubes>();
-                
+                //add humidity value from particle 
+                chunkedMarchingCubes.MyChunkTerrainGeneration.Humidity[(int)transform.position.x, (int)transform.position.y, (int)transform.position.z] += initialHumidityRelease;
+
                 isOnGround = true;
                 
                 if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed && !hasSediment)

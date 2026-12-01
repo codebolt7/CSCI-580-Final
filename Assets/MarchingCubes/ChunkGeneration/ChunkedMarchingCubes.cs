@@ -29,6 +29,13 @@ public class ChunkedMarchingCubes : MonoBehaviour
     private bool _updatingMeshes;
     private float _updateTimer = 0.0f;
 
+    public ChunkTerrainGeneration MyChunkTerrainGeneration;
+
+    private void Start()
+    {
+        MyChunkTerrainGeneration = GetComponent<ChunkTerrainGeneration>();
+    }
+
     public float[,,] GetChunkSamplePoints(Vector3Int chunkIndex)
     {
         return _samples[chunkIndex];
