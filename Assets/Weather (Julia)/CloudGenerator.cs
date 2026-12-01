@@ -24,6 +24,8 @@ public class CloudGenerator : Perlin3D
 
     private void Start()
     {
+        UIManager.Instance.OnRegenerate += UpdateInputValues;
+        
         noiseArrSizeX = (int)(transform.localScale.x * noiseScale);
         noiseArrSizeY = (int)(transform.localScale.y * noiseScale);
         noiseArrSizeZ = (int)(transform.localScale.z * noiseScale);
@@ -34,6 +36,16 @@ public class CloudGenerator : Perlin3D
     private void Update()
     {
         UpdateWindOffset();
+    }
+
+    private void UpdateInputValues()
+    {
+        if (!_generationComplete) return;
+
+        windSpeed = UIManager.Instance.GetWindSpeed();
+        cloudThreshold = UIManager.Instance.GetCloudThreshold();
+        rainThreshold = UIManager.Instance.GetRainThreshold();
+        CreateClouds();
     }
 
     private void UpdateWindOffset()
