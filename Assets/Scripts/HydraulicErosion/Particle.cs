@@ -37,8 +37,8 @@ namespace HydraulicErosion
         private float depositSpeedSqr;
 
         //humidity values
-        private float humidityRate = 0.05f;
-        private float initialHumidityRelease = 0.1f;
+        [SerializeField] private float humidityRate = 0.05f;
+        [SerializeField] private float initialHumidityRelease = 0.1f;
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();

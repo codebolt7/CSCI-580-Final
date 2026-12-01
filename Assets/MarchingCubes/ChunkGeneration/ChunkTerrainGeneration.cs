@@ -26,8 +26,9 @@ public class ChunkTerrainGeneration : MonoBehaviour
 
     void Start()
     {
-        GenerateAndLoadTerrain();
+        
         humidityValues = new float[(WorldSize.x + 1) * (WorldSize.y + 1) * (WorldSize.z + 1)];
+        GenerateAndLoadTerrain();
     }
     
     [Button]
@@ -60,6 +61,7 @@ public class ChunkTerrainGeneration : MonoBehaviour
         }
 
         _marchingCubes.Initalize(terrainSamples);
+        InitializeHumidity();
     }
 
     private void InitializeHumidity()
