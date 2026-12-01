@@ -82,4 +82,21 @@ public class MeshMaker : MonoBehaviour
     }
 
     public List<Triangle> triangles = new List<Triangle>();
+
+    public struct TriangleGrid //separates triangles into a grid for better practice
+    {
+        public Vector3 center;
+        public float size;
+        public List<Triangle> containedTriangles;
+    }
+    
+    
+    public List<TriangleGrid> triangleGrids = new List<TriangleGrid>();
+
+    private void CreateTriangeGrid()
+    {
+        //get min and max area bounds
+        //iterate from min to max, creating proper amount of grid cubes that encompass the whole area
+        //add triangles to newly created grid cubes
+    }
 }
