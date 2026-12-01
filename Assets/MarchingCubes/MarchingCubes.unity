@@ -119,6 +119,63 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1001 &58382377
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3577362591675355978, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_Name
+      value: Cloud Volume
+      objectReference: {fileID: 0}
+    - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 32
+      objectReference: {fileID: 0}
+    - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 33.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 32
+      objectReference: {fileID: 0}
+    - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
 --- !u!1 &577216043
 GameObject:
   m_ObjectHideFlags: 0
@@ -399,7 +456,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1363709564
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -454,7 +511,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!64 &1691673255
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -633,6 +690,7 @@ MonoBehaviour:
   VisibilityThreshold: 0.5
   updateFrequency: 0.5
   chunkPrefab: {fileID: 6104269152478365267, guid: c831aebfc35b71640995bdc803fb104c, type: 3}
+  MyChunkTerrainGeneration: {fileID: 0}
 --- !u!114 &1927090020
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -651,6 +709,7 @@ MonoBehaviour:
   noiseScale: 0.03
   heightMultiplier: 30
   _marchingCubes: {fileID: 1927090019}
+  terrainMaterial: {fileID: 0}
 --- !u!4 &1927090021
 Transform:
   m_ObjectHideFlags: 0
@@ -660,7 +719,7 @@ Transform:
   m_GameObject: {fileID: 1927090018}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.4422, y: -12.1, z: 40.9045}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -912,3 +971,4 @@ SceneRoots:
   - {fileID: 1691673258}
   - {fileID: 1704823141}
   - {fileID: 1927090021}
+  - {fileID: 58382377}

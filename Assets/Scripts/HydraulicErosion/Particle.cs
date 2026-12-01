@@ -21,11 +21,9 @@ namespace HydraulicErosion
         private bool hasSediment;
         private float particleLifetime = 10.0f;
         private float depositionStrength = 0.001f;
-        private float depositionSpeedMultiplier = 0.001f;
+        private float depositionSpeedMultiplier = 0.05f;
         private float erosionSpeed = 10.0f;
-        private float erosionStrength = -0.001f; 
         private float depositSpeed = 1.0f;
-        private float depositStrength = 0.001f;
         private float volume = 1.0f;
         private float sediment = 0.0f; //proportion of volume that is sediment
         
@@ -33,21 +31,29 @@ namespace HydraulicErosion
 
         private bool isOnGround = false;
 
-        private float erosionSpeedSqr;
-        private float depositSpeedSqr;
-
         //humidity values
-        private float humidityRate = 0.05f;
-        private float initialHumidityRelease = 0.1f;
+        [SerializeField] private float humidityRate = 0.05f;
+        [SerializeField] private float initialHumidityRelease = 0.1f;
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();
-            erosionSpeedSqr = erosionSpeed * erosionSpeed;
-            depositSpeedSqr = depositSpeed * depositSpeed;
+        }
+
+        private void OnEnable()
+        {
+            volume = 1.0f;
+            sediment = 0.0f;
         }
 
         private void FixedUpdate()
         {
+            UpdateSedimentation();
+        }
+
+        private void UpdateSedimentation()
+        {
+            if (chunkedMarchingCubes == null || !isOnGround) return;
+            
             sedimentEquilibrium = volume * (particleRigidBody.linearVelocity.sqrMagnitude * depositionSpeedMultiplier);
 
             if (sedimentEquilibrium < 0.0)
@@ -59,11 +65,8 @@ namespace HydraulicErosion
 
             float sedimentChange = depositionStrength * capacityDifference;
             sediment += sedimentChange;
-
-            if (chunkedMarchingCubes != null)
-            {
-                chunkedMarchingCubes.AddToCube(transform.position, -sedimentChange);
-            }
+            
+            chunkedMarchingCubes.AddToCube(transform.position, -sedimentChange);
         }
 
         private void OnCollisionStay(Collision other)
@@ -74,20 +77,6 @@ namespace HydraulicErosion
                     (int)transform.position.x, (int)transform.position.y, (int)transform.position.z]
                     += (humidityRate * Time.deltaTime);
             }
-
-            // if (isOnGround)
-            // {
-            //     float sqrMagnitude = particleRigidBody.linearVelocity.sqrMagnitude;
-            //     
-            //     if (!hasSediment && sqrMagnitude >= erosionSpeedSqr)
-            //     {
-            //         Erode(other.GetContact(0).point);
-            //     }
-            //     else if (hasSediment && sqrMagnitude >= depositSpeedSqr)
-            //     {
-            //         Deposit(other.GetContact(0).point);
-            //     }
-            // }
         }
 
         public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
@@ -116,21 +105,13 @@ namespace HydraulicErosion
         {
             if (other.gameObject.CompareTag("MarchingCube"))
             {
-                //marchingCubes = other.gameObject.GetComponentInParent<MarchingCubes>();
                 chunkedMarchingCubes = other.gameObject.GetComponentInParent<ChunkedMarchingCubes>();
                 //add humidity value from particle 
                 chunkedMarchingCubes.MyChunkTerrainGeneration.Humidity[(int)transform.position.x, (int)transform.position.y, (int)transform.position.z] += initialHumidityRelease;
 
                 isOnGround = true;
                 
-                if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed && !hasSediment)
-                {
-                    Erode(other.GetContact(0).point);
-                }
-                else if (hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
-                {
-                    Deposit(other.GetContact(0).point);
-                }
+                UpdateSedimentation();
             }
             else if (other.gameObject.CompareTag("BottomOfWorld"))
             {
@@ -146,26 +127,13 @@ namespace HydraulicErosion
             }
         }
 
-        private void Erode(Vector3 collisionPoint)
-        {
-            if (marchingCubes)
-            {
-                marchingCubes.AddToSamplePoints(collisionPoint, erosionStrength);
-            }
-
-            if (chunkedMarchingCubes)
-            {
-                chunkedMarchingCubes.AddToCube(collisionPoint, erosionStrength);
-            }
-            
-            hasSediment = true;
-        }
-
-        private void Deposit(Vector3 collisionPoint)
+        private void DepositOnEvaporation(Vector3 collisionPoint)
         {
             if (chunkedMarchingCubes)
             {
-                chunkedMarchingCubes.AddToCube(collisionPoint, depositStrength);
+                chunkedMarchingCubes.AddToCube(collisionPoint, sediment);
+                sediment = 0;
+
             }
         }
 
@@ -173,8 +141,11 @@ namespace HydraulicErosion
         {
             if (hasSediment)
             {
-                Deposit(transform.position);
+                DepositOnEvaporation(transform.position);
             }
+
+            sediment = 0.0f;
+            volume = 1.0f;
             
             objectPool.Release(this);
         }

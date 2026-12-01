@@ -39,7 +39,7 @@ Material:
     - _StepSize: 0.02
     m_Colors:
     - _CloudColor: {r: 1, g: 1, b: 1, a: 1}
-    - _WindOffset: {r: 3.3613563, g: 0, b: 3.3613563, a: 0}
+    - _WindOffset: {r: 0, g: 0, b: 0, a: 0}
     - _WindSpeed: {r: 0.25, g: 0, b: 0.25, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

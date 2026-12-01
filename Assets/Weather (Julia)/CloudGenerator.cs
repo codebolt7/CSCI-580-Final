@@ -24,7 +24,7 @@ public class CloudGenerator : Perlin3D
 
     private void Start()
     {
-        UIManager.Instance.OnRegenerate += UpdateInputValues;
+        //UIManager.Instance.OnRegenerate += UpdateInputValues;
         
         noiseArrSizeX = (int)(transform.localScale.x * noiseScale);
         noiseArrSizeY = (int)(transform.localScale.y * noiseScale);
