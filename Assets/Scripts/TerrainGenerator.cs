@@ -26,7 +26,7 @@ public class TerrainGenerator : MonoBehaviour
         xOffset = (float)(randomness.NextDouble() * 10000);
         zOffset = (float)(randomness.NextDouble() * 10000);
 
-        MarchingCubes marchingCubes = FindAnyObjectByType<MarchingCubes>(); //assumes 1 marchingCubes per scene
+        MarchingCubes marchingCubes = this.GetComponent<MarchingCubes>();
 
         float[,,] terrainGrid = new float[gridSize + 1, gridSize + 1, gridSize + 1];
 
