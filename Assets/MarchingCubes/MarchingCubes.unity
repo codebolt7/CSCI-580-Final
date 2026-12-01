@@ -1100,12 +1100,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df6b3b7c46854f74286620861402d1bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChunkTerrainGeneration
-  WorldSize: {x: 64, y: 32, z: 64}
+  WorldSize: {x: 128, y: 64, z: 128}
   seed: -1
   chunkOffset: {x: 0, y: 0, z: 0}
   noiseScale: 0.03
-  heightMultiplier: 30
+  heightMultiplier: 41.4
   _marchingCubes: {fileID: 1927090019}
+  isUsingMyShader: 1
   terrainMaterial: {fileID: 0}
 --- !u!4 &1927090021
 Transform:

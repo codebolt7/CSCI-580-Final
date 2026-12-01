@@ -18,11 +18,12 @@ public class ChunkTerrainGeneration : MonoBehaviour
     [SerializeField] ChunkedMarchingCubes _marchingCubes;
 
     [NonSerialized] public float[,,] Humidity;
-
+    [SerializeField] bool isUsingMyShader = true;
     //humidity texture
     [SerializeField] Material terrainMaterial;
     private Texture3D humidityTexture;
     float[] humidityValues;
+
 
     void Start()
     {
@@ -45,14 +46,15 @@ public class ChunkTerrainGeneration : MonoBehaviour
         float[,,] terrainSamples = new float[WorldSize.x + 1, WorldSize.y + 1, WorldSize.z + 1];
         Humidity = new float[WorldSize.x + 1, WorldSize.y + 1, WorldSize.z + 1];
 
-        for (int z = 0; z <= WorldSize.z; z++)
+        for (int z = 1; z < WorldSize.z; z++)
         {
-            for (int x = 0; x <= WorldSize.x; x++)
+            for (int x = 1; x < WorldSize.x; x++)
             {
                 float yPos = Mathf.PerlinNoise((chunkOffset.x + x + xOffset) * noiseScale, (chunkOffset.z + z + zOffset) * noiseScale) * heightMultiplier;
+                yPos += Mathf.PerlinNoise((chunkOffset.x + x + xOffset) * noiseScale * 4f, (chunkOffset.z + z + zOffset) * noiseScale * 4f) * heightMultiplier * 0.25f;
                 float humidity = Mathf.PerlinNoise((chunkOffset.x + x + xOffset * 2) * noiseScale, (chunkOffset.z + z + zOffset * 2) * noiseScale) * heightMultiplier;
                 
-                for (int y = 0; y <= WorldSize.y; y++)
+                for (int y = 1; y <= WorldSize.y; y++)
                 {
                     terrainSamples[x, y, z] = yPos - (y + chunkOffset.y);
                     Humidity[x, y, z] = humidity;
@@ -61,7 +63,10 @@ public class ChunkTerrainGeneration : MonoBehaviour
         }
 
         _marchingCubes.Initalize(terrainSamples);
-        InitializeHumidity();
+        if(isUsingMyShader)
+        {
+            InitializeHumidity();
+        }
     }
 
     private void InitializeHumidity()
@@ -101,7 +106,7 @@ public class ChunkTerrainGeneration : MonoBehaviour
     {
         //update humidity texture every frame
         //particles update array "Humidity" which gets uploaded to texture, which shader reads
-        if (humidityTexture)
+        if (humidityTexture && isUsingMyShader)
         {
             int width = Humidity.GetLength(0);
             int height = Humidity.GetLength(1);

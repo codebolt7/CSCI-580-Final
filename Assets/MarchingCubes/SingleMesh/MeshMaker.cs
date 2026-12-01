@@ -25,6 +25,10 @@ public class MeshMaker : MonoBehaviour
             _mesh.name = "MarchingCubesMesh";
             _mesh.MarkDynamic();
         }
+        else
+        {
+            _mesh.Clear();
+        }
 
         _vertices = new List<Vector3>();
     }
