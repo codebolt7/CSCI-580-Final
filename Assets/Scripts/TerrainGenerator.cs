@@ -7,6 +7,8 @@ public class TerrainGenerator : MonoBehaviour
     public int gridSize = 48;
     public int seed = -1;
 
+    public Vector3 chunkOffset;
+
     private float xOffset;
     private float zOffset;
 
@@ -16,12 +18,7 @@ public class TerrainGenerator : MonoBehaviour
     [Button]
     public void GenerateAndLoadTerrain()
     {
-        var randomness = new System.Random();
-        
-        if (seed != -1) //nonrandom seed
-        {
-            randomness = new System.Random(seed);
-        }
+        var randomness = new System.Random(seed);
 
         xOffset = (float)(randomness.NextDouble() * 10000);
         zOffset = (float)(randomness.NextDouble() * 10000);
@@ -36,12 +33,11 @@ public class TerrainGenerator : MonoBehaviour
         {
             for (int x = 0; x <= gridSize; x++)
             {
-                float yPos = Mathf.PerlinNoise((x + xOffset) * noiseScale, (z + zOffset) * noiseScale) *
-                             heightMultiplier;
+                float yPos = Mathf.PerlinNoise(((chunkOffset.x + x) + xOffset) * noiseScale, (chunkOffset.z + z + zOffset) * noiseScale) * heightMultiplier;
 
                 for (int y = 0; y <= gridSize; y++)
                 {
-                    terrainGrid[x, y, z] = yPos - y;
+                    terrainGrid[x, y, z] = yPos - (y + chunkOffset.y);
                 }
             }
         }

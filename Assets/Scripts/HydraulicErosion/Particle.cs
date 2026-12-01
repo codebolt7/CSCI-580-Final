@@ -29,7 +29,6 @@ namespace HydraulicErosion
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();
-            marchingCubes = FindAnyObjectByType<MarchingCubes>();
         }
 
         private void FixedUpdate()
@@ -62,6 +61,8 @@ namespace HydraulicErosion
         {
             if (other.gameObject.CompareTag("MarchingCube"))
             {
+                marchingCubes = other.gameObject.GetComponentInParent<MarchingCubes>();
+                
                 isOnGround = true;
                 
                 if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed && !hasSediment)
