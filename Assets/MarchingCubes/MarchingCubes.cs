@@ -376,8 +376,17 @@ public class MarchingCubes : MonoBehaviour
 	    
 	    foreach (Vector3Int point in points)
 	    {
+		    if (point.x < 0f || point.y < 0f || point.z < 0f)
+		    {
+			    continue;
+		    }
+		    if (point.x > GridSize.x || point.y > GridSize.y || point.z > GridSize.z)
+		    {
+			    continue;
+		    }
 		    float distance = (position - (Vector3)point).magnitude;
 		    float influence = Mathf.InverseLerp(MAX_CUBE_DIST, 0, distance);
+
 		    float newSample = _samplePoints[point.x, point.y, point.z] + value * influence; 
 		    _samplePoints[point.x, point.y, point.z] = Mathf.Clamp(newSample, 0f, 1f);
 	    }
@@ -387,6 +396,11 @@ public class MarchingCubes : MonoBehaviour
 
     private Vector3Int GetRoundedSamplePoint(Vector3 position, Vector3Int roundIndex)
     {
+	    if (TryGetComponent<TerrainGenerator>(out TerrainGenerator terrain))
+	    {
+		    position -= terrain.chunkOffset;
+	    }
+	    
 	    int x = roundIndex.x <= 0 ? Mathf.FloorToInt(position.x) : Mathf.CeilToInt(position.x);
 	    int y = roundIndex.y <= 0 ? Mathf.FloorToInt(position.y) : Mathf.CeilToInt(position.y);
 	    int z = roundIndex.z <= 0 ? Mathf.FloorToInt(position.z) : Mathf.CeilToInt(position.z);

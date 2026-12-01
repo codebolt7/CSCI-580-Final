@@ -26,21 +26,31 @@ namespace HydraulicErosion
 
         private bool isOnGround = false;
 
+        private float erosionSpeedSqr;
+        private float depositSpeedSqr;
+
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();
+            erosionSpeedSqr = erosionSpeed * erosionSpeed;
+            depositSpeedSqr = depositSpeed * depositSpeed;
         }
 
-        private void FixedUpdate()
+        private void OnCollisionStay(Collision other)
         {
-            if (isOnGround && !hasSediment && particleRigidBody.linearVelocity.magnitude >= erosionSpeed)
+            if (isOnGround)
             {
-                Erode();
+                float sqrMagnitude = particleRigidBody.linearVelocity.sqrMagnitude;
+                
+                if (!hasSediment && sqrMagnitude >= erosionSpeedSqr)
+                {
+                    Erode(other.GetContact(0).point);
+                }
+                else if (hasSediment && sqrMagnitude >= depositSpeedSqr)
+                {
+                    Deposit(other.GetContact(0).point);
+                }
             }
-            // else if (isOnGround && hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
-            // {
-            //     Deposit();
-            // }
         }
 
         public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
@@ -67,11 +77,11 @@ namespace HydraulicErosion
                 
                 if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed && !hasSediment)
                 {
-                    Erode();
+                    Erode(other.GetContact(0).point);
                 }
                 else if (hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
                 {
-                    Deposit();
+                    Deposit(other.GetContact(0).point);
                 }
             }
             else if (other.gameObject.CompareTag("BottomOfWorld"))
@@ -88,23 +98,23 @@ namespace HydraulicErosion
             }
         }
 
-        private void Erode()
+        private void Erode(Vector3 collisionPoint)
         {
-            marchingCubes.AddToSamplePoints(transform.position, erosionStrength);
+            marchingCubes.AddToSamplePoints(collisionPoint, erosionStrength);
             
             hasSediment = true;
         }
 
-        private void Deposit()
+        private void Deposit(Vector3 collisionPoint)
         {
-            marchingCubes.AddToSamplePoints(transform.position, depositStrength);
+            marchingCubes.AddToSamplePoints(collisionPoint, depositStrength);
         }
 
         private void Evaporate()
         {
             if (hasSediment)
             {
-                Deposit();
+                Deposit(transform.position);
             }
             
             objectPool.Release(this);
