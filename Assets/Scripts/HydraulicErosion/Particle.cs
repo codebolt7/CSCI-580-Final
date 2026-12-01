@@ -22,8 +22,6 @@ namespace HydraulicErosion
         private float particleLifetime = 10.0f;
         private float depositionStrength = 0.001f;
         private float depositionSpeedMultiplier = 0.05f;
-        private float erosionSpeed = 10.0f;
-        private float depositSpeed = 1.0f;
         private float volume = 1.0f;
         private float sediment = 0.0f; //proportion of volume that is sediment
         
