@@ -3,7 +3,9 @@ using UnityEngine;
 
 public class CloudGenerator : Perlin3D
 {
+    [Header("Cloud-Specific Noise Parameters")]
     [SerializeField] private float noiseScale = 10;
+    [SerializeField, Range(0,1)] private float noiseSampleFrequency = 0.5f;
     
     [Header("Clouds")]
     [SerializeField] private Material cloudMat;
@@ -161,8 +163,6 @@ public class CloudGenerator : Perlin3D
         
         GenerateGradientGrid();
         NoiseArray = new float[noiseArrSizeX, noiseArrSizeY, noiseArrSizeZ];
-
-        float scale = 1 / (float)gradientGridSize;
         
         for (int z = 0; z < noiseArrSizeZ; z++)
         {
@@ -170,7 +170,7 @@ public class CloudGenerator : Perlin3D
             {
                 for (int x = 0; x < noiseArrSizeX; x++)
                 {
-                    float noise = CalcPerlinAtPos(x * scale, y * scale, z * scale);
+                    float noise = CalcPerlinAtPos(x * noiseSampleFrequency, y * noiseSampleFrequency, z * noiseSampleFrequency);
                     int index = x + y * noiseArrSizeX + z * noiseArrSizeX * noiseArrSizeY;
                     
                     noiseValues[index] = noise;
