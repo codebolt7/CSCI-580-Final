@@ -69,8 +69,20 @@ namespace HydraulicErosion
 
         private void OnCollisionStay(Collision other)
         {
+
             if (chunkedMarchingCubes)
             {
+                if (transform.position.x > chunkedMarchingCubes.WorldUpperBound.x ||
+                    transform.position.y > chunkedMarchingCubes.WorldUpperBound.y ||
+                    transform.position.z > chunkedMarchingCubes.WorldUpperBound.z ||
+                    transform.position.x < chunkedMarchingCubes.WorldLowerBound.x ||
+                    transform.position.y < chunkedMarchingCubes.WorldLowerBound.y ||
+                    transform.position.z < chunkedMarchingCubes.WorldLowerBound.z )
+                {
+                    return;
+                }
+                    
+
                 chunkedMarchingCubes.MyChunkTerrainGeneration.Humidity[
                     (int)transform.position.x, (int)transform.position.y, (int)transform.position.z]
                     += (humidityRate * Time.deltaTime);

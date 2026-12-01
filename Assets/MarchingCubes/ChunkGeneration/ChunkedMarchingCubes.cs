@@ -31,9 +31,15 @@ public class ChunkedMarchingCubes : MonoBehaviour
 
     public ChunkTerrainGeneration MyChunkTerrainGeneration;
 
+    public Vector3 WorldUpperBound; 
+    public Vector3 WorldLowerBound; 
+
     private void Start()
     {
         MyChunkTerrainGeneration = GetComponent<ChunkTerrainGeneration>();
+
+        WorldUpperBound = MyChunkTerrainGeneration.WorldSize + MyChunkTerrainGeneration.transform.position;
+        WorldLowerBound = MyChunkTerrainGeneration.WorldSize - MyChunkTerrainGeneration.transform.position;
     }
 
     public float[,,] GetChunkSamplePoints(Vector3Int chunkIndex)
