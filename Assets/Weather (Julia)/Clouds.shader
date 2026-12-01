@@ -4,10 +4,8 @@ Shader "Custom/Clouds"
     {
         _DensityTexture ("Density Texture", 3D) = "" {}
         _CloudColor ("Cloud Color", Color) = (1, 1, 1, 1)
-        _WindSpeed ("Wind Speed", Vector) = (0,0,0)
+        //_WindOffset ("Wind Speed", Vector) = (0,0,0,0)
         
-        _CloudScale ("Cloud Scale", Float) = 10.0
-        _CloudThreshold ("Cloud Threshold", Float) = 0.5
         _ExtinctionCoefficient ("ExtinctionCoefficient", Float) = 2.0
         
         _StepSize ("Step Size", Float) = 0.02
@@ -44,14 +42,13 @@ Shader "Custom/Clouds"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _CloudColor;
-                float3 _WindSpeed;
+                float4 _WindOffset;
             
-                float _CloudScale;
                 float _CloudThreshold;
                 float _ExtinctionCoefficient;
             
                 float _StepSize;
-                float _MaxSteps;
+                int _MaxSteps;
             CBUFFER_END
 
             struct Attributes
@@ -96,6 +93,7 @@ Shader "Custom/Clouds"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                
                 float3 rayOrigin = TransformWorldToObject(_WorldSpaceCameraPos);
                 float3 rayDir = normalize(input.positionOS - rayOrigin);
 
@@ -115,8 +113,8 @@ Shader "Custom/Clouds"
                     if (distance >= t1 || transmittance < 0.01) break;
 
                     float3 position = rayOrigin + rayDir * distance;
-                    float3 uv = TransformObjectToWorld(position) / _CloudScale; // maintain texture scale (independent of object scale), rescale
-                    uv += (_WindSpeed * _Time.x);   // scrolling texture
+                    float3 uv = position + 0.5;
+                    uv += (_WindOffset);// * _Time.x);   // scrolling texture
                     
                     float density = SAMPLE_TEXTURE3D(_DensityTexture,sampler_DensityTexture,uv).r;
                     density = max(0.0, density - _CloudThreshold);
