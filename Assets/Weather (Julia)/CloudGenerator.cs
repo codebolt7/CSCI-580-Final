@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HydraulicErosion;
 using UnityEngine;
 
 public class CloudGenerator : Perlin3D
@@ -14,21 +15,22 @@ public class CloudGenerator : Perlin3D
     [SerializeField] private int cloudSizeRain = 10;    // min cloud size (cell count) to place a rain spawner
     private Texture3D _densityTexture;
     private int _textureSize;
-    
-    [Header("Wind")]
+
+    [Header("Wind")] 
     [SerializeField] private Vector3 windSpeed = Vector3.zero;
     private Vector3 _windOffset = Vector3.zero;
+    private Vector3 _currWindSpeed =  Vector3.zero;
 
-    [Header("Rain")] [SerializeField] private GameObject rainSpawnerPrefab;
+    [Header("Rain")] 
+    [SerializeField] private GameObject rainSpawnerPrefab;
+    private RainSpawning _rainSpawnScript;
     private List<GameObject> _spawners = new();
 
     private void Start()
     {
-        //UIManager.Instance.OnRegenerate += UpdateInputValues;
+        _rainSpawnScript =  rainSpawnerPrefab.GetComponent<RainSpawning>();
         
-        noiseArrSizeX = (int)(transform.localScale.x * noiseScale);
-        noiseArrSizeY = (int)(transform.localScale.y * noiseScale);
-        noiseArrSizeZ = (int)(transform.localScale.z * noiseScale);
+        UIManager.Instance.OnRegenerate += UpdateInputValues;
         
         CreateClouds();
     }
@@ -42,9 +44,12 @@ public class CloudGenerator : Perlin3D
     {
         if (!_generationComplete) return;
 
-        windSpeed = UIManager.Instance.GetWindSpeed();
+        noiseScale = UIManager.Instance.GetCloudScale();
+        _currWindSpeed = windSpeed * UIManager.Instance.GetWindSpeed();
         cloudThreshold = UIManager.Instance.GetCloudThreshold();
         rainThreshold = UIManager.Instance.GetRainThreshold();
+        _rainSpawnScript.maxParticleDistanceFromSpawner = UIManager.Instance.GetRainSpread();
+        
         CreateClouds();
     }
 
@@ -52,7 +57,7 @@ public class CloudGenerator : Perlin3D
     {
         if (!_generationComplete) return;
         
-        Vector3 windMovement = windSpeed * Time.deltaTime;
+        Vector3 windMovement = _currWindSpeed * Time.deltaTime;
         _windOffset += windMovement;
 
         cloudMat.SetVector("_WindOffset", _windOffset);
@@ -73,6 +78,10 @@ public class CloudGenerator : Perlin3D
     private void CreateClouds()
     {
         _generationComplete = false;
+        
+        noiseArrSizeX = (int)(transform.localScale.x * noiseScale);
+        noiseArrSizeY = (int)(transform.localScale.y * noiseScale);
+        noiseArrSizeZ = (int)(transform.localScale.z * noiseScale);
 
         _windOffset = Vector3.zero;
         _densityTexture = CreatePerlinTexture();

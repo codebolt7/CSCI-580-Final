@@ -8,10 +8,12 @@ public class UIManager : MonoBehaviour
     public event Action OnRegenerate;
     
     [SerializeField] private Button regenButton;
+    
+    [SerializeField] private Slider cloudScaleSlider;
     [SerializeField] private Slider cloudThresholdSlider;
     [SerializeField] private Slider rainThresholdSlider;
-    [SerializeField] private InputField windSpeedXInput;
-    [SerializeField] private InputField windSpeedZInput;
+    [SerializeField] private Slider rainSpreadSlider;
+    [SerializeField] private Slider windSpeedSlider;
     
     public static UIManager Instance { get; private set; }
     private void Awake()
@@ -27,6 +29,12 @@ public class UIManager : MonoBehaviour
 
     private void Start()
     {
+        cloudScaleSlider.onValueChanged.AddListener(MarkDirty);
+        cloudThresholdSlider.onValueChanged.AddListener(MarkDirty);
+        rainThresholdSlider.onValueChanged.AddListener(MarkDirty);
+        rainSpreadSlider.onValueChanged.AddListener(MarkDirty);
+        windSpeedSlider.onValueChanged.AddListener(MarkDirty);
+        
         regenButton.onClick.AddListener(() =>
             {
                 if (_dirty) OnRegenerate?.Invoke();
@@ -35,11 +43,14 @@ public class UIManager : MonoBehaviour
         );
     }
 
-    public Vector3 GetWindSpeed()
+    public float GetCloudScale()
     {
-        if (!float.TryParse(windSpeedXInput.text, out float windX)) return Vector3.zero;
-        if (!float.TryParse(windSpeedZInput.text, out float windZ)) return Vector3.zero;
-        return new(windX, 0f, windZ);
+        return cloudScaleSlider.value;
+    }
+
+    public float GetWindSpeed()
+    {
+        return windSpeedSlider.value;
     }
 
     public float GetCloudThreshold()
@@ -49,6 +60,17 @@ public class UIManager : MonoBehaviour
 
     public float GetRainThreshold()
     {
-        return  rainThresholdSlider.value;
+        return rainThresholdSlider.value;
+    }
+
+    public float GetRainSpread()
+    {
+        return rainSpreadSlider.value;
+    }
+
+    private void MarkDirty(float value)
+    {
+        Debug.Log("I detect something... dirty in nature");
+        _dirty = true;
     }
 }
