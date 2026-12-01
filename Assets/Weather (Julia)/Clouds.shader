@@ -114,7 +114,7 @@ Shader "Custom/Clouds"
 
                     float3 position = rayOrigin + rayDir * distance;
                     float3 uv = position + 0.5;
-                    uv += (_WindOffset);// * _Time.x);   // scrolling texture
+                    uv += (_WindOffset);   // scrolling texture
                     
                     float density = SAMPLE_TEXTURE3D(_DensityTexture,sampler_DensityTexture,uv).r;
                     density = max(0.0, density - _CloudThreshold);
