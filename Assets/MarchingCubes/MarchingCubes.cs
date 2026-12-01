@@ -340,11 +340,9 @@ public class MarchingCubes : MonoBehaviour
 
     public void SetSamplePointGrid(float[,,] samplePoints)
     {
-	    GridSize = new Vector3Int(
-				samplePoints.GetLength(0), 
-				samplePoints.GetLength(1), 
-				samplePoints.GetLength(2));
 	    _samplePoints = samplePoints;
+	    
+	    UpdateMesh();
     }
 
     public void SetSamplePoint(Vector3Int indexes, float value)
@@ -416,16 +414,18 @@ public class MarchingCubes : MonoBehaviour
     {
 	    ResetSamplePoints();
 	    
-	    for (int x = 0; x < _samplePoints.GetLength(0); x++)
-	    {
-		    for (int y = 0; y < _samplePoints.GetLength(1); y++)
-		    {
-			    for (int z = 0; z < _samplePoints.GetLength(2); z++)
-			    {
-				    _samplePoints[x, y, z] = Get3DNoise(x, y, z);
-			    }
-		    }
-	    }
+	    GetComponent<TerrainGenerator>().GenerateAndLoadTerrain();
+	    
+	    // for (int x = 0; x < _samplePoints.GetLength(0); x++)
+	    // {
+		   //  for (int y = 0; y < _samplePoints.GetLength(1); y++)
+		   //  {
+			  //   for (int z = 0; z < _samplePoints.GetLength(2); z++)
+			  //   {
+				 //    _samplePoints[x, y, z] = Get3DNoise(x, y, z);
+			  //   }
+		   //  }
+	    // }
     }
 	
     public void ResetSamplePoints()

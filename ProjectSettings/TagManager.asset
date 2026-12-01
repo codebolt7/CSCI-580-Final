@@ -6,6 +6,7 @@ TagManager:
   tags:
   - MarchingCube
   - BottomOfWorld
+  - Water
   layers:
   - Default
   - TransparentFX
