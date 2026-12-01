@@ -413,7 +413,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HydraulicErosion.RainSpawning
   rainParticle: {fileID: 3533400047285258350, guid: 821b2ccb245b14f44865c3febfd8f43e, type: 3}
-  maxRainParticles: 5000
+  maxRainParticles: 10
   rainParticlesPerUpdate: 1
   maxParticleDistanceFromSpawner: 20
   rainXVelocity: 0

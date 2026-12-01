@@ -27,22 +27,29 @@ namespace HydraulicErosion
 
         private bool isOnGround = false;
 
+        private ChunkBasedRendering chunkBasedRenderer;
+        private ChunkBasedRendering.Chunk[] chunkList;
+        private ChunkBasedRendering.Chunk? closestChunk;
+
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();
+
+            chunkBasedRenderer = FindAnyObjectByType<ChunkBasedRendering>(); //assumes only 1 of these
+            chunkList = chunkBasedRenderer.chunksList;
         }
 
-        private void FixedUpdate()
-        {
-            if (isOnGround && !hasSediment && particleRigidBody.linearVelocity.magnitude >= erosionSpeed)
-            {
-                Erode();
-            }
-            // else if (isOnGround && hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
-            // {
-            //     Deposit();
-            // }
-        }
+        // private void FixedUpdate()
+        // {
+        //     if (isOnGround && !hasSediment && particleRigidBody.linearVelocity.magnitude >= erosionSpeed)
+        //     {
+        //         Erode();
+        //     }
+        //     // else if (isOnGround && hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
+        //     // {
+        //     //     Deposit();
+        //     // }
+        // }
 
         public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
 
@@ -129,6 +136,8 @@ namespace HydraulicErosion
         private void FixedUpdate()
         {
             if (_skipFixedUpdate) return;
+
+            FindClosestChunk();
             
             if (!_isColliding)
             {
@@ -143,14 +152,44 @@ namespace HydraulicErosion
             CheckTriangleCollisions();
         }
 
+        private void FindClosestChunk()
+        {
+            float size = chunkBasedRenderer.chunkSize;
+            
+            ChunkBasedRendering.Chunk? tempClosestChunk = null;
+            
+            foreach (ChunkBasedRendering.Chunk chunk in chunkList)
+            {
+                Vector3 positionInChunk = transform.position - chunk.chunkObject.transform.position;
+                if (positionInChunk.x >= 0 && positionInChunk.x <= size && positionInChunk.y >= 0 &&
+                    positionInChunk.y <= size && positionInChunk.z >= 0 && positionInChunk.z <= size)
+                {
+                    tempClosestChunk = chunk;
+                    break; //only in 1 chunk at a time
+                }
+            }
+
+            if (tempClosestChunk != null && !Nullable.Equals(tempClosestChunk, closestChunk))
+            {
+                closestChunk = tempClosestChunk;
+                Debug.Log("found closest chunk, particle: " + name,this);
+                Debug.Log("found closest chunk: " + closestChunk.Value.chunkObject.name, closestChunk.Value.chunkObject);
+                marchingCubes = closestChunk.Value.chunkObject.GetComponent<MarchingCubes>();
+                meshMaker = closestChunk.Value.chunkObject.GetComponentInChildren<MeshMaker>();
+            }
+        }
+
         private void CheckTriangleCollisions()
         {
-            Debug.Log("Iterating through _triangles: " +  meshMaker.triangles.Count);
-            //TODO: use grid to reduce checks
+            if (meshMaker == null) return;
+            
+            Debug.Log("checking triangle collisions against " + meshMaker.triangles.Count);
+            
             foreach (MeshMaker.Triangle triangle in meshMaker.triangles)
             {
                 if (CheckTriangleCollision(triangle))
                 {
+                    Debug.Log("particle hit triangle");
                     _isColliding = true;
                     _skipFixedUpdate = true; //temporary for testing purposes
                 }
