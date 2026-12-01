@@ -18,11 +18,12 @@ public class ChunkTerrainGeneration : MonoBehaviour
     [SerializeField] ChunkedMarchingCubes _marchingCubes;
 
     [NonSerialized] public float[,,] Humidity;
-
+    [SerializeField] bool isUsingMyShader = true;
     //humidity texture
     [SerializeField] Material terrainMaterial;
     private Texture3D humidityTexture;
     float[] humidityValues;
+
 
     void Start()
     {
@@ -61,7 +62,10 @@ public class ChunkTerrainGeneration : MonoBehaviour
         }
 
         _marchingCubes.Initalize(terrainSamples);
-        InitializeHumidity();
+        if(isUsingMyShader)
+        {
+            InitializeHumidity();
+        }
     }
 
     private void InitializeHumidity()
@@ -101,7 +105,7 @@ public class ChunkTerrainGeneration : MonoBehaviour
     {
         //update humidity texture every frame
         //particles update array "Humidity" which gets uploaded to texture, which shader reads
-        if (humidityTexture)
+        if (humidityTexture && isUsingMyShader)
         {
             int width = Humidity.GetLength(0);
             int height = Humidity.GetLength(1);

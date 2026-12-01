@@ -86,9 +86,9 @@ Shader "Custom/MarchingCubes"
                 half4 blue = float4(0, 0, 1, 1);
                 //if(humidityVal > 0.5f)
                 {   
-                    return float4(0, 0, humidityVal/100, 1);
+                    //return float4(0, 0, humidityVal/100, 1);
                 }
-
+                humidityVal /= 100.0f;
                 return lerp(white, blue, humidityVal);
 
                 if(pos.y > HumidityValue)
