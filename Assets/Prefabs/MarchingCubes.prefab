@@ -67,10 +67,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2631a14daf7341f4cb6ddf7320ff13fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TerrainGenerator
-  gridSize: 16
+  gridSize: 20
   seed: -1
+  chunkOffset: {x: 0, y: 0, z: 0}
   noiseScale: 0.03
-  heightMultiplier: 15
+  heightMultiplier: 25
 --- !u!1 &7016484281934853000
 GameObject:
   m_ObjectHideFlags: 0

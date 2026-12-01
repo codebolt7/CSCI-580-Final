@@ -313,7 +313,7 @@ public class MarchingCubes : MonoBehaviour
 	};
     
     
-    void Start()
+    public void StartMarchingCube() //called from chunk based rendering
     {
 	    ResetSamplePoints();
 	    if (CreateTemplateOnStart)
