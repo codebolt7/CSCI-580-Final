@@ -66,6 +66,17 @@ public class ChunkedMarchingCubes : MonoBehaviour
         _samples.Clear();
         
         _queuedToChange.Clear();
+        foreach (var chunk in _chunks.Values)
+        {
+            if (Application.isEditor)
+            {
+                DestroyImmediate(chunk.gameObject);
+            }
+            else
+            {
+                Destroy(chunk.gameObject);
+            }
+        }
         _chunks.Clear();
         
         Vector3Int maxChunks = new(
@@ -223,15 +234,15 @@ public class ChunkedMarchingCubes : MonoBehaviour
         chunkIndices.Add(primaryIndex);
         
         
-        if (point.x % ChunkSize.x == 0)
+        if (chunkPoint.x == 0)
         {
             SetNeighboringChunkSamples(chunkIndices, Vector3Int.left, chunkPoint, value);
         }
-        if (point.y % ChunkSize.y == 0)
+        if (chunkPoint.y == 0)
         {
             SetNeighboringChunkSamples(chunkIndices, Vector3Int.down, chunkPoint, value);
         }
-        if (point.z % ChunkSize.z == 0)
+        if (chunkPoint.z == 0)
         {
             SetNeighboringChunkSamples(chunkIndices, Vector3Int.back, chunkPoint, value);
         }
