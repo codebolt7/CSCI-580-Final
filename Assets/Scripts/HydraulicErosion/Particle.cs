@@ -16,6 +16,7 @@ namespace HydraulicErosion
         private GameObject lastHitCubeObject;
         private SingleCube lastHitMarchingCube;
         private MarchingCubes marchingCubes;
+        private ChunkedMarchingCubes chunkedMarchingCubes;
         
         private bool hasSediment;
         private float particleLifetime = 10.0f;
@@ -58,6 +59,11 @@ namespace HydraulicErosion
             if (marchingCubes != null)
             {
                 marchingCubes.AddToSamplePoints(transform.position, sedimentChange);
+            }
+
+            if (chunkedMarchingCubes != null)
+            {
+                chunkedMarchingCubes.AddToCube(transform.position, sedimentChange);
             }
         }
 
@@ -105,6 +111,7 @@ namespace HydraulicErosion
             if (other.gameObject.CompareTag("MarchingCube"))
             {
                 marchingCubes = other.gameObject.GetComponentInParent<MarchingCubes>();
+                chunkedMarchingCubes = other.gameObject.GetComponentInParent<ChunkedMarchingCubes>();
                 
                 isOnGround = true;
                 
@@ -133,14 +140,30 @@ namespace HydraulicErosion
 
         private void Erode(Vector3 collisionPoint)
         {
-            marchingCubes.AddToSamplePoints(collisionPoint, erosionStrength);
+            if (marchingCubes)
+            {
+                marchingCubes.AddToSamplePoints(collisionPoint, erosionStrength);
+            }
+
+            if (chunkedMarchingCubes)
+            {
+                chunkedMarchingCubes.AddToCube(collisionPoint, erosionStrength);
+            }
             
             hasSediment = true;
         }
 
         private void Deposit(Vector3 collisionPoint)
         {
-            marchingCubes.AddToSamplePoints(collisionPoint, depositStrength);
+            if (marchingCubes)
+            {
+                marchingCubes.AddToSamplePoints(collisionPoint, depositStrength);
+            }
+
+            if (chunkedMarchingCubes)
+            {
+                chunkedMarchingCubes.AddToCube(collisionPoint, depositStrength);
+            }
         }
 
         private void Evaporate()

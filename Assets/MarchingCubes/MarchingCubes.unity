@@ -565,7 +565,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1704823141
 Transform:
   m_ObjectHideFlags: 0
@@ -599,6 +599,73 @@ MonoBehaviour:
   chunksInYDirection: 3
   chunksInZDirection: 5
   seed: -1
+--- !u!1 &1927090018
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1927090021}
+  - component: {fileID: 1927090020}
+  - component: {fileID: 1927090019}
+  m_Layer: 0
+  m_Name: NewChunkedMarchingCubes
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1927090019
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1927090018}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff4f83f9b3e72ba469ad6db1f99d8b2f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChunkedMarchingCubes
+  ChunkSize: {x: 16, y: 32, z: 16}
+  VisibilityThreshold: 0.5
+  updateFrequency: 0.5
+  chunkPrefab: {fileID: 6104269152478365267, guid: c831aebfc35b71640995bdc803fb104c, type: 3}
+--- !u!114 &1927090020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1927090018}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df6b3b7c46854f74286620861402d1bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChunkTerrainGeneration
+  WorldSize: {x: 64, y: 32, z: 64}
+  seed: -1
+  chunkOffset: {x: 0, y: 0, z: 0}
+  noiseScale: 0.03
+  heightMultiplier: 30
+  _marchingCubes: {fileID: 1927090019}
+--- !u!4 &1927090021
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1927090018}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -5.4422, y: -12.1, z: 40.9045}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1995758746
 GameObject:
   m_ObjectHideFlags: 0
@@ -844,3 +911,4 @@ SceneRoots:
   - {fileID: 2054842780}
   - {fileID: 1691673258}
   - {fileID: 1704823141}
+  - {fileID: 1927090021}

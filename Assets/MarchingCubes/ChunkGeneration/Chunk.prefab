@@ -16,7 +16,7 @@ GameObject:
   - component: {fileID: 2084887333277719690}
   m_Layer: 0
   m_Name: Chunk
-  m_TagString: Untagged
+  m_TagString: MarchingCube
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -84,7 +84,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 2100000, guid: 00e7d6fd8a3b0484085d37580689a28b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

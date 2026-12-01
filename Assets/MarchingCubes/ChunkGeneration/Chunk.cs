@@ -289,15 +289,20 @@ public class Chunk : MonoBehaviour
 
     private float[,,] samplePoints;
     private MeshMaker _meshMaker;
-    private MarchingCubesChunksManager _chunksManager;
+    private ChunkedMarchingCubes _marchingCubes;
     
-    public void Initalize(MarchingCubesChunksManager chunksManager, Vector3Int index)
+    public void Initalize(ChunkedMarchingCubes marchingCubes, Vector3Int index)
     {
-	    Size = chunksManager.ChunkSize;
+	    _marchingCubes = marchingCubes;
+	    Threshold = marchingCubes.VisibilityThreshold;
+	    Size = marchingCubes.ChunkSize;
 	    Index = index;
 	    transform.position = new Vector3(
 		    index.x * Size.x, index.y * Size.y, index.z * Size.z);
 	    gameObject.name = $"Chunk {index}";
+	    _meshMaker = GetComponent<MeshMaker>();
+	    
+	    UpdateMesh();
     }
     
     public void UpdateMesh()
@@ -306,7 +311,7 @@ public class Chunk : MonoBehaviour
 		
 	    _meshMaker.InstantiateMesh();
 
-	    samplePoints = _chunksManager.GetChunkSamplePoints(Index);
+	    samplePoints = _marchingCubes.GetChunkSamplePoints(Index);
 	    
 	    for (int x = 0; x < samplePoints.GetLength(0); x++)
 	    {

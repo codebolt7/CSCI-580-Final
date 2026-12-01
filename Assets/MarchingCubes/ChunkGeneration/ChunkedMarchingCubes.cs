@@ -6,7 +6,7 @@ using NaughtyAttributes;
 using Unity.VisualScripting;
 using UnityEngine;
 
-public class MarchingCubesChunksManager : MonoBehaviour
+public class ChunkedMarchingCubes : MonoBehaviour
 {
     [Header("Parameters")]
     public Vector3Int ChunkSize = new Vector3Int(16, 16, 16);
@@ -24,6 +24,8 @@ public class MarchingCubesChunksManager : MonoBehaviour
     private Dictionary<Vector3Int, Chunk> _chunks = new();
     private Dictionary<Vector3Int, float[,,]> _samples = new();
     private HashSet<Vector3Int> _queuedToChange = new();
+
+    private const float MAX_CUBE_DIST = 1.73205080757f;
     
     private bool _updatingMeshes;
     private float _updateTimer = 0.0f;
@@ -40,11 +42,11 @@ public class MarchingCubesChunksManager : MonoBehaviour
             return;
         }
 
-        _samplePoints[sampleIndex.x, sampleIndex.y, sampleIndex.z] = 
-            Mathf.Clamp(_samplePoints[sampleIndex.x, sampleIndex.y, sampleIndex.z] + addend, 0, 1);
+        float value = Mathf.Clamp(_samplePoints[sampleIndex.x, sampleIndex.y, sampleIndex.z] + addend, 0, 1);
+        _samplePoints[sampleIndex.x, sampleIndex.y, sampleIndex.z] = value;
 
-        List<Vector3Int> affectedIndices = GetAffectedIndices(sampleIndex);
-        _queuedToChange.UnionWith(affectedIndices);
+        List<Vector3Int> affectedChunkIndices = SetChunkedSamples(sampleIndex, value);
+        _queuedToChange.UnionWith(affectedChunkIndices);
     }
     
     public void AddToSamplePoint(int x, int y, int z, float addend)
@@ -55,13 +57,15 @@ public class MarchingCubesChunksManager : MonoBehaviour
     public void Initalize(float[,,] samplePoints)
     {
         _samplePoints = samplePoints;
+        _samples.Clear();
+        
         _queuedToChange.Clear();
         _chunks.Clear();
         
         Vector3Int maxChunks = new(
-            Mathf.CeilToInt(samplePoints.GetLength(0) / (float)ChunkSize.x),
-            Mathf.CeilToInt(samplePoints.GetLength(1) / (float)ChunkSize.y),
-            Mathf.CeilToInt(samplePoints.GetLength(2) / (float)ChunkSize.z)
+            Mathf.CeilToInt((samplePoints.GetLength(0) - 1) / (float)ChunkSize.x),
+            Mathf.CeilToInt((samplePoints.GetLength(1) - 1) / (float)ChunkSize.y),
+            Mathf.CeilToInt((samplePoints.GetLength(2) - 1) / (float)ChunkSize.z)
         );
         
         for (int x = 0; x < maxChunks.x; x++)
@@ -71,11 +75,63 @@ public class MarchingCubesChunksManager : MonoBehaviour
                 for (int z = 0; z < maxChunks.z; z++)
                 {
                     Vector3Int index = new(x, y, z);
-                    CreateChunk(index);
                     AssignChunkSamplePoints(index, samplePoints);
+                    CreateChunk(index);
                 }
             }
         }
+    }
+	
+    /// <summary>
+    /// Adds to the sample points surrounding this object
+    /// </summary>
+    /// <param name="position">Position in between the sample points</param>
+    /// <param name="value">Total value that will be added onto the sample points</param>
+    public void AddToCube(Vector3 position, float value)
+    {
+	    Vector3Int[] points =
+	    {
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 0, 0)), GetRoundedSamplePoint(position, new Vector3Int(1, 0, 0)),
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 1, 0)), GetRoundedSamplePoint(position, new Vector3Int(1, 1, 0)),
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 0, 1)), GetRoundedSamplePoint(position, new Vector3Int(1, 0, 1)),
+		    GetRoundedSamplePoint(position, new Vector3Int(0, 1, 1)), GetRoundedSamplePoint(position, new Vector3Int(1, 1, 1)),
+	    };
+	    
+	    foreach (Vector3Int point in points)
+	    {
+		    if (point.x < 0f || point.y < 0f || point.z < 0f || point.x > _samplePoints.GetLength(0) || 
+                point.y > _samplePoints.GetLength(1) || point.z > _samplePoints.GetLength(2))
+			    continue;
+            
+		    float distance = (position - (Vector3)point).magnitude;
+		    float influence = Mathf.InverseLerp(MAX_CUBE_DIST, 0, distance);
+
+            AddToSamplePoint(point, value * influence);
+	    }
+    }
+
+    private Vector3Int GetRoundedSamplePoint(Vector3 position, Vector3Int roundIndex)
+    {
+	    int x = roundIndex.x <= 0 ? Mathf.FloorToInt(position.x) : Mathf.CeilToInt(position.x);
+	    int y = roundIndex.y <= 0 ? Mathf.FloorToInt(position.y) : Mathf.CeilToInt(position.y);
+	    int z = roundIndex.z <= 0 ? Mathf.FloorToInt(position.z) : Mathf.CeilToInt(position.z);
+	    
+	    // In the case where one of the values are already an integer, the same value would return twice,
+	    // so this is help prevent that by rejecting the ceiling value
+	    if (roundIndex.x > 0 && Mathf.FloorToInt(position.x) == Mathf.CeilToInt(position.x))
+	    {
+		    x = -1;
+	    }
+	    if (roundIndex.y > 0 && Mathf.FloorToInt(position.y) == Mathf.CeilToInt(position.y))
+	    {
+		    y = -1;
+	    }
+	    if (roundIndex.z > 0 && Mathf.FloorToInt(position.z) == Mathf.CeilToInt(position.z))
+	    {
+		    z = -1;
+	    }
+	    
+	    return new Vector3Int(x, y, z);
     }
 
     private void CreateChunk(Vector3Int index)
@@ -146,33 +202,55 @@ public class MarchingCubesChunksManager : MonoBehaviour
         return true;
     }
 
-    private List<Vector3Int> GetAffectedIndices(Vector3Int point)
+    private List<Vector3Int> SetChunkedSamples(Vector3Int point, float value)
     {
         List<Vector3Int> chunkIndices = new List<Vector3Int>();
-        chunkIndices.Add(new Vector3Int(point.x / ChunkSize.x, point.y / ChunkSize.y, point.z / ChunkSize.z));
+        
+        Vector3Int primaryIndex = new Vector3Int(point.x / ChunkSize.x, point.y / ChunkSize.y, point.z / ChunkSize.z);
+        _samples[primaryIndex][point.x % ChunkSize.x, point.y % ChunkSize.y, point.z % ChunkSize.z] = value;
+        
+        chunkIndices.Add(primaryIndex);
+        
         if (point.x % ChunkSize.x == 0)
         {
-            AddNeighboringChunkIndices(chunkIndices, Vector3Int.left);
+            SetNeighboringChunkSamples(chunkIndices, Vector3Int.left, point, value);
         }
         if (point.y % ChunkSize.y == 0)
         {
-            AddNeighboringChunkIndices(chunkIndices, Vector3Int.down);
+            SetNeighboringChunkSamples(chunkIndices, Vector3Int.down, point, value);
         }
         if (point.z % ChunkSize.z == 0)
         {
-            AddNeighboringChunkIndices(chunkIndices, Vector3Int.back);
+            SetNeighboringChunkSamples(chunkIndices, Vector3Int.back, point, value);
         }
 
         return chunkIndices;
     }
 
 
-    private void AddNeighboringChunkIndices(List<Vector3Int> indices, Vector3Int offset)
+    private void SetNeighboringChunkSamples(List<Vector3Int> indices, Vector3Int offset, Vector3Int point, float value)
     {
         List<Vector3Int> originalIndices = indices.ToList();
         foreach (Vector3Int index in originalIndices)
         {
+            if (!_chunks.ContainsKey(index)) continue; // Check if Chunk exists
+            
             indices.Add(index + offset);
+            float [,,] samples = _samples[index + offset];
+            if (offset.x != 0)
+                try
+                {
+                    samples[ChunkSize.x, point.y, point.z] = value;
+                }
+                catch (Exception e)
+                {
+                    Debug.Log($"Original Chunk Index: {index} ==> {new Vector3Int(ChunkSize.x, point.y, point.z)}");
+                    throw;
+                }
+            else if (offset.y != 0) 
+                samples[point.x, ChunkSize.y, point.z] = value;
+            else if (offset.z != 0) 
+                samples[point.x, point.y, ChunkSize.z] = value;
         }
     }
     

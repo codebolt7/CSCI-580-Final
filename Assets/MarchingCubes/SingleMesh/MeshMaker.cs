@@ -13,12 +13,6 @@ public class MeshMaker : MonoBehaviour
 
     public bool IncludeCollider;
     
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-    
     // Call before adding triangles to mesh
     public void InstantiateMesh()
     {
