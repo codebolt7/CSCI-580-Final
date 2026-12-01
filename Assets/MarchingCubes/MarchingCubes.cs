@@ -320,6 +320,8 @@ public class MarchingCubes : MonoBehaviour
 	    {
 		    GenerateSamplePoints();
 	    }
+	    
+	    UpdateMesh(); //needed to get triangles in MeshMaker
     }
 
     private void FixedUpdate()

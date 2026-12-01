@@ -29,7 +29,7 @@ namespace HydraulicErosion
         {
             particleRigidBody = GetComponent<Rigidbody>();
             marchingCubes = FindAnyObjectByType<MarchingCubes>();
-            _triangles = FindAnyObjectByType<MeshMaker>().triangles;
+            meshMaker = FindAnyObjectByType<MeshMaker>();
         }
         
         public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
@@ -87,8 +87,9 @@ namespace HydraulicErosion
 
             _velocity = new Vector3(0, 0, 0);
             _acceleration = new Vector3(0, 0, 0);
-            
-            objectPool.Release(this);
+            _skipFixedUpdate = true;
+
+            //objectPool.Release(this);
         }
         
         
@@ -98,8 +99,8 @@ namespace HydraulicErosion
         private float _accelerationGravity = -0.098f;
         private bool _isColliding = false;
         private bool _skipFixedUpdate = false;
-
-        private List<MeshMaker.Triangle> _triangles; //assuming only 1 meshmaker exists in scene
+        
+        private MeshMaker meshMaker; //assuming only 1 meshmaker exists in scene
 
         private void FixedUpdate()
         {
@@ -120,9 +121,9 @@ namespace HydraulicErosion
 
         private void CheckTriangleCollisions()
         {
-            //Debug.Log("Iterating through _triangles: " +  _triangles.Count);
+            Debug.Log("Iterating through _triangles: " +  meshMaker.triangles.Count);
             //TODO: use grid to reduce checks
-            foreach (MeshMaker.Triangle triangle in _triangles)
+            foreach (MeshMaker.Triangle triangle in meshMaker.triangles)
             {
                 if (CheckTriangleCollision(triangle))
                 {

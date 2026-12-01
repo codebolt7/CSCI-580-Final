@@ -35,6 +35,8 @@ public class MeshMaker : MonoBehaviour
         _vertices = new List<Vector3>();
         triangles = new List<Triangle>();
         
+        Debug.Log("Mesh Instantiated, _vertices: " + _vertices.Count);
+        Debug.Log("Mesh Instantiated, triangles: " + triangles.Count);
     }
     
     // TODO: Optimize to reuse vertices
@@ -58,6 +60,9 @@ public class MeshMaker : MonoBehaviour
         }
         
         _meshFilter.mesh = _mesh;
+        
+        Debug.Log("Mesh Finalized, _vertices: " + _vertices.Count);
+        Debug.Log("Mesh Finalized, triangles: " + triangles.Count);
     }
     
     // COMPUTE SHADERS //
