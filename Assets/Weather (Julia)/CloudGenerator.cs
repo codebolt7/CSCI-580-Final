@@ -107,6 +107,7 @@ public class CloudGenerator : Perlin3D
         
         meshMat.SetTexture("_CloudShadowTexture", _cloudShadowTexture);
         meshMat.SetFloat("_CloudShadowThreshold", cloudThreshold);
+        meshMat.SetMatrix("_CloudWorldToLocal", transform.worldToLocalMatrix);
         PlaceSpawners();
     }
 
@@ -222,16 +223,16 @@ public class CloudGenerator : Perlin3D
                     noiseValues[index] = noise;
                     NoiseArray[x, y, z] = noise;
                 }
-                shadowValues[x + z * noiseArrSizeX] = Mathf.Clamp01(cumulativeNoise);
+                shadowValues[x + z * noiseArrSizeX] = Mathf.Clamp01(cumulativeNoise/ noiseArrSizeY);
             }
         }
         noiseTexture.wrapMode = TextureWrapMode.Repeat;
         noiseTexture.filterMode = FilterMode.Bilinear;
         noiseTexture.SetPixelData(noiseValues, 0);
         noiseTexture.Apply();
-        
-        noiseTexture.wrapMode = TextureWrapMode.Repeat;
-        noiseTexture.filterMode = FilterMode.Bilinear;
+
+        cloudShadowTexture.wrapMode = TextureWrapMode.Repeat;
+        cloudShadowTexture.filterMode = FilterMode.Bilinear;
         cloudShadowTexture.SetPixelData(shadowValues, 0);
         cloudShadowTexture.Apply();
         

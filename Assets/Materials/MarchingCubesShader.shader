@@ -7,7 +7,7 @@ Shader "Custom/MarchingCubes"
     { 
         HumidityValue ("Humidity Value", Float) = 0.0
         _HumidityTexture ("Humidity Texture", 3D) = "" {}
-        _cloudShadowTexture ("Cloud Shadow Texture", 3D) = "" {}
+        _CloudShadowTexture ("Cloud Shadow Texture", 2D) = "" {}
         [HideInInspector] _Cull ("Cull", Float) = 2
     }
 
@@ -39,9 +39,9 @@ Shader "Custom/MarchingCubes"
             TEXTURE3D(_HumidityTexture);
             SAMPLER(sampler_HumidityTexture);
             float4 _HumidityTextureSize;
-            TEXTURE3D(_cloudShadowTexture);
-            SAMPLER(sampler_cloudShadowTexture);
-            float4 _cloudShadowTextureSize;
+            TEXTURE2D(_CloudShadowTexture);
+            SAMPLER(sampler_CloudShadowTexture);
+            float4x4 _CloudWorldToLocal;
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _CloudShadowOffset;            
@@ -145,15 +145,22 @@ Shader "Custom/MarchingCubes"
                     landColor= mountainTop;
                 }
 
-                float cloudShadowVal = SAMPLE_TEXTURE3D(_cloudShadowTexture, sampler_cloudShadowTexture, textureIndex).xyz;
-                cloudShadowVal = max(0.0, cloudShadowVal - _CloudThreshold);       
+                //transform to cloud local space
+                float3 cloudLocal = mul(_CloudWorldToLocal, float4(IN.positionWorld, 1.0)).xyz;
+                float2 cloudUV = cloudLocal.xz + _CloudShadowOffset.xz;
+                float cloudShadowVal = SAMPLE_TEXTURE2D(_CloudShadowTexture, 
+                    sampler_CloudShadowTexture, cloudUV).r;
+                //cloudShadowVal = max(0.0, cloudShadowVal - _CloudThreshold);       
                 half4 shadowColor = float4(0.192, 0.271, 0.322,1);
                 float maskStrength = 1.0;
+                if(cloudShadowVal >.6)
+                {
+                     float mask = saturate(cloudShadowVal);
+                    half4 tintedColor = lerp(landColor, shadowColor, mask);
+                    landColor = lerp(landColor, shadowColor, mask * maskStrength); //add shadow color to land color
+                }
 
-                float mask = saturate(cloudShadowVal);
-                half4 tintedColor = lerp(landColor, shadowColor, mask);
-                half4 shadowedColor = lerp(landColor, shadowColor, mask * maskStrength);
-
+               
                 //blend land + water colors
                 half4 finalColor = lerp(landColor, water, humidityVal);
 
