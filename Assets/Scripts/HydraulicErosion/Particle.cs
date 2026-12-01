@@ -117,7 +117,7 @@ namespace HydraulicErosion
             }
 
             _velocity = new Vector3(0, 0, 0);
-            _acceleration = new Vector3(0, 0, 0);
+            _force = new Vector3(0, 0, 0);
             _skipFixedUpdate = true;
 
             //objectPool.Release(this);
@@ -126,7 +126,7 @@ namespace HydraulicErosion
         
         // CUSTOM PHYSICS //
         private Vector3 _velocity = new Vector3(0, 0, 0);
-        private Vector3 _acceleration = new Vector3(0, 0, 0);
+        private Vector3 _force = new Vector3(0, 0, 0);
         private float _accelerationGravity = -0.098f;
         private bool _isColliding = false;
         private bool _skipFixedUpdate = false;
@@ -141,10 +141,19 @@ namespace HydraulicErosion
             
             if (!_isColliding)
             {
-                _acceleration.y = _accelerationGravity; //in air
+                _force.y = _accelerationGravity; //in air
+            }
+            else if (_isColliding)
+            {
+                //reset verticle velocity to 0?
+                //find slope of collision surface
+                //use that to adjust force
             }
 
-            _velocity += _acceleration / 50; //FixedUpdate runs 50 times per second
+            _velocity += _force / 50; //FixedUpdate runs 50 times per second
+
+            Vector3 nextPosition = transform.position += _velocity;
+            Vector3 movementLine = transform.position - nextPosition;
             
             //TODO: check if it is going to collide before moving it all the way, thus stopping it at the surface
             transform.position += _velocity;
@@ -198,6 +207,9 @@ namespace HydraulicErosion
 
         private bool CheckTriangleCollision(MeshMaker.Triangle  triangle) //just using an AABB check right now
         {
+            Vector3 edge1 = triangle._vertex2 - triangle._vertex1;
+            Vector3 edge2 = triangle._vertex3 - triangle._vertex1; 
+            
             float maxX = Mathf.Max(triangle._vertex1.x, triangle._vertex2.x, triangle._vertex3.x);
             float minX = Mathf.Min(triangle._vertex1.x, triangle._vertex2.x, triangle._vertex3.x);
             
