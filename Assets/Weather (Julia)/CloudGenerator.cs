@@ -15,7 +15,6 @@ public class CloudGenerator : Perlin3D
     [SerializeField, Range(0, 1)] private float rainThreshold = 0.6f;
     [SerializeField] private int cloudSizeRain = 10;    // min cloud size (cell count) to place a rain spawner
     private Texture3D _densityTexture;
-    private int _textureSize;
     
     [Header("Wind")] 
     [SerializeField] private Vector3 windDir = Vector3.zero;
@@ -27,6 +26,10 @@ public class CloudGenerator : Perlin3D
     [SerializeField] private GameObject rainSpawnerPrefab;
     private RainSpawning _rainSpawnScript;
     private List<GameObject> _spawners = new();
+
+    [Header("Shadows")] 
+    [SerializeField] private Material meshMat;
+    private Texture2D _cloudShadowTexture;
 
     private void Start()
     {
@@ -74,6 +77,7 @@ public class CloudGenerator : Perlin3D
         _windOffset += windMovement;
 
         cloudMat.SetVector("_WindOffset", _windOffset);
+        meshMat.SetVector("_CloudShadowOffset", _windOffset);
 
         foreach (var spawner in _spawners)
         {
@@ -97,9 +101,12 @@ public class CloudGenerator : Perlin3D
         noiseArrSizeZ = (int)(transform.localScale.z * noiseScale);
 
         _windOffset = Vector3.zero;
-        _densityTexture = CreatePerlinTexture();
+        CreatePerlinTexture();
         cloudMat.SetTexture("_DensityTexture", _densityTexture);
         cloudMat.SetFloat("_CloudThreshold", cloudThreshold);
+        
+        meshMat.SetTexture("_CloudShadowTexture", _cloudShadowTexture);
+        meshMat.SetFloat("_CloudShadowThreshold", cloudThreshold);
         PlaceSpawners();
     }
 
@@ -190,26 +197,32 @@ public class CloudGenerator : Perlin3D
         _spawners.Clear();
     }
    
-    private Texture3D CreatePerlinTexture()
+    private void CreatePerlinTexture()
     {
         Texture3D noiseTexture = new(noiseArrSizeX, noiseArrSizeY, noiseArrSizeZ, TextureFormat.RFloat, false);
+        Texture2D cloudShadowTexture = new(noiseArrSizeX, noiseArrSizeZ, TextureFormat.RFloat, false);
+        
         float[] noiseValues = new float[noiseArrSizeX * noiseArrSizeY * noiseArrSizeZ];
+        float[] shadowValues = new float[noiseArrSizeX * noiseArrSizeZ];
         
         GenerateGradientGrid();
         NoiseArray = new float[noiseArrSizeX, noiseArrSizeY, noiseArrSizeZ];
         
         for (int z = 0; z < noiseArrSizeZ; z++)
         {
-            for (int y = 0; y < noiseArrSizeY; y++)
+            for (int x = 0; x < noiseArrSizeX; x++)
             {
-                for (int x = 0; x < noiseArrSizeX; x++)
+                float cumulativeNoise = 0;
+                for (int y = 0; y < noiseArrSizeY; y++)
                 {
                     float noise = CalcPerlinAtPos(x * noiseSampleFrequency, y * noiseSampleFrequency, z * noiseSampleFrequency);
+                    cumulativeNoise += noise;
                     int index = x + y * noiseArrSizeX + z * noiseArrSizeX * noiseArrSizeY;
-                    
+
                     noiseValues[index] = noise;
-                    NoiseArray[x,y,z] = noise;
+                    NoiseArray[x, y, z] = noise;
                 }
+                shadowValues[x + z * noiseArrSizeX] = Mathf.Clamp01(cumulativeNoise);
             }
         }
         noiseTexture.wrapMode = TextureWrapMode.Repeat;
@@ -217,7 +230,13 @@ public class CloudGenerator : Perlin3D
         noiseTexture.SetPixelData(noiseValues, 0);
         noiseTexture.Apply();
         
-        return noiseTexture;
+        noiseTexture.wrapMode = TextureWrapMode.Repeat;
+        noiseTexture.filterMode = FilterMode.Bilinear;
+        cloudShadowTexture.SetPixelData(shadowValues, 0);
+        cloudShadowTexture.Apply();
+        
+        _densityTexture = noiseTexture;
+        _cloudShadowTexture = cloudShadowTexture;
     }
 
     private bool InArrRange(int x, int y, int z)
