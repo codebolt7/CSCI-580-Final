@@ -89,8 +89,7 @@ namespace HydraulicErosion
 
             newRainParticle.gameObject.transform.position = GetRainStartingPosition();
                     
-                if (!newRainParticle.GetComponent<Rigidbody>().isKinematic) newRainParticle.GetComponent<Rigidbody>().linearVelocity = GetRainStartingVelocity();
-            newRainParticle.GetComponent<Rigidbody>().linearVelocity = GetRainStartingVelocity();
+            if (!newRainParticle.GetComponent<Rigidbody>().isKinematic) newRainParticle.GetComponent<Rigidbody>().linearVelocity = GetRainStartingVelocity();
                 
             newRainParticle.StartRainTimer();
                     

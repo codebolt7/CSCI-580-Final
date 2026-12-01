@@ -227,23 +227,28 @@ namespace HydraulicErosion
             float size = chunkedMarchingCubes.ChunkSize.x; //assumes chunks are cubes
             
             Chunk tempClosestChunk = null;
+            float closestChunkDistance = Mathf.Infinity;
             
             foreach (Chunk chunk in chunkList)
             {
                 Vector3 positionInChunk = transform.position - chunk.gameObject.transform.position;
-                if (positionInChunk.x >= 0 && positionInChunk.x <= size && positionInChunk.y >= 0 &&
-                    positionInChunk.y <= size && positionInChunk.z >= 0 && positionInChunk.z <= size)
+
+                if (closestChunkDistance > positionInChunk.magnitude)
                 {
-                    tempClosestChunk = chunk;
-                    break; //only in 1 chunk at a time
+                    if (positionInChunk.x + size >= 0 && positionInChunk.x - size <= size && positionInChunk.y + size >= 0 &&
+                        positionInChunk.y - size <= size && positionInChunk.z + size >= 0 && positionInChunk.z - size <= size)
+                    {
+                        closestChunkDistance = positionInChunk.magnitude;
+                        tempClosestChunk = chunk;
+                    }
                 }
             }
 
             if (tempClosestChunk != null && !Nullable.Equals(tempClosestChunk, closestChunk))
             {
                 closestChunk = tempClosestChunk;
-                // Debug.Log("found closest chunk, particle: " + name,this);
-                // Debug.Log("found closest chunk: " + closestChunk.Value.chunkObject.name, closestChunk.Value.chunkObject);
+                Debug.Log("found closest chunk, particle: " + name,this);
+                Debug.Log("found closest chunk: " + closestChunk.gameObject.name, closestChunk.gameObject);
                 //marchingCubes = closestChunk.gameObject.GetComponent<MarchingCubes>();
                 meshMaker = closestChunk.gameObject.GetComponentInChildren<MeshMaker>();
             }
@@ -253,7 +258,7 @@ namespace HydraulicErosion
         {
             if (meshMaker == null) return;
             
-            Debug.Log("checking triangle collisions against " + meshMaker.triangles.Count);
+            //Debug.Log("checking triangle collisions against " + meshMaker.triangles.Count);
             
             foreach (MeshMaker.Triangle triangle in meshMaker.triangles)
             {

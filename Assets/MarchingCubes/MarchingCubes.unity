@@ -131,6 +131,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Cloud Volume
       objectReference: {fileID: 0}
+    - target: {fileID: 3577362591675355978, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
       propertyPath: m_LocalPosition.x
       value: 32
@@ -487,7 +491,7 @@ Transform:
   m_GameObject: {fileID: 1363709563}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 10.71, y: 400, z: 25.36}
+  m_LocalPosition: {x: 10.71, y: 50, z: 25.36}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -691,6 +695,10 @@ MonoBehaviour:
   updateFrequency: 0.5
   chunkPrefab: {fileID: 6104269152478365267, guid: c831aebfc35b71640995bdc803fb104c, type: 3}
   MyChunkTerrainGeneration: {fileID: 0}
+  WorldUpperBound: {x: 0, y: 0, z: 0}
+  WorldLowerBound: {x: 0, y: 0, z: 0}
+  HumidityRate: 0.05
+  InitialHumidityRelease: 0.1
 --- !u!114 &1927090020
 MonoBehaviour:
   m_ObjectHideFlags: 0
