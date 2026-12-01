@@ -1,9 +1,12 @@
+using NaughtyAttributes;
 using UnityEngine;
 
 public class TerrainGenerator : MonoBehaviour
 {
   [SerializeField] int xSize = 10;
     [SerializeField] int zSize = 10;
+    
+    public int gridSize = 48;
 
     [SerializeField] int xOffset;
     [SerializeField] int zOffset;
@@ -22,13 +25,13 @@ public class TerrainGenerator : MonoBehaviour
         mesh = new Mesh();
         GetComponent<MeshFilter>().mesh = mesh;
 
-        GenerateTerrain();
+        //GenerateTerrain();
         GradientToTexture();
     }
 
     void Update()
     {
-        GenerateTerrain();
+        //GenerateTerrain();
         GradientToTexture();
 
         float minTerrainHeight = mesh.bounds.min.y + transform.position.y - 0.1f;
@@ -99,6 +102,38 @@ public class TerrainGenerator : MonoBehaviour
         mesh.vertices = vertices;
         mesh.triangles = triangles;
         mesh.RecalculateNormals();
+    }
+
+    [Button]
+    private void GenerateAndLoadTerrain()
+    {
+        MarchingCubes marchingCubes = FindAnyObjectByType<MarchingCubes>(); //assumes 1 marchingCubes per scene
+
+        float[,,] terrainGrid = new float[gridSize+1,gridSize+1,gridSize+1];
+        
+        marchingCubes.GridSize = new Vector3Int(gridSize, gridSize, gridSize);
+
+        int i = 0;
+        for(int z = 0; z <= gridSize; z++)
+        {
+            for(int x = 0; x <= gridSize; x++)
+            {
+                float yPos = Mathf.PerlinNoise((x + xOffset) * noiseScale, (z + zOffset) * noiseScale) * heightMultiplier;
+
+                for (int y = 0; y <= gridSize; y++)
+                {
+                    terrainGrid[x, y, z] = yPos - y;
+                }
+            }
+        }
+        
+        Debug.Log("setting terrain grid: " + terrainGrid);
+        
+        marchingCubes.SetSamplePointGrid(terrainGrid);
+        
+        // GenerateTerrain();
+        //
+        // Debug.Log("Vertices: " + mesh.vertices);
     }
 
 }

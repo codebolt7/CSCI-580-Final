@@ -340,11 +340,9 @@ public class MarchingCubes : MonoBehaviour
 
     public void SetSamplePointGrid(float[,,] samplePoints)
     {
-	    GridSize = new Vector3Int(
-				samplePoints.GetLength(0), 
-				samplePoints.GetLength(1), 
-				samplePoints.GetLength(2));
 	    _samplePoints = samplePoints;
+	    
+	    UpdateMesh();
     }
 
     public void SetSamplePoint(Vector3Int indexes, float value)
