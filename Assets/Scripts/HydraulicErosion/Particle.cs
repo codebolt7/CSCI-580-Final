@@ -38,10 +38,10 @@ namespace HydraulicErosion
             {
                 Erode();
             }
-            else if (isOnGround && hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
-            {
-                Deposit();
-            }
+            // else if (isOnGround && hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
+            // {
+            //     Deposit();
+            // }
         }
 
         public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
