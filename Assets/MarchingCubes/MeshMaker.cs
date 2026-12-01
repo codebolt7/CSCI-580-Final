@@ -92,10 +92,15 @@ public class MeshMaker : MonoBehaviour
     
     
     public List<TriangleGrid> triangleGrids = new List<TriangleGrid>();
+    public int numGridCubes = 16; //needs to be multiple of 4 to be cube
 
     private void CreateTriangeGrid()
     {
-        //get min and max area bounds
+        float minX = 0;
+        float max; //get min and max area bounds
+
+        //float cubeRadius = (max - minX) / numGridCubes;
+
         //iterate from min to max, creating proper amount of grid cubes that encompass the whole area
         //add triangles to newly created grid cubes
     }
