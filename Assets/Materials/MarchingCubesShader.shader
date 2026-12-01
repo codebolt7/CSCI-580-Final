@@ -80,26 +80,28 @@ Shader "Custom/MarchingCubes"
                 float3 textureIndex = (pos + 1.0) / _HumidityTextureSize.xyz;
 
                 float humidityVal = SAMPLE_TEXTURE3D(_HumidityTexture, sampler_HumidityTexture, textureIndex).xyz;
-                float humidityMagnitude = saturate(humidityVal);
+                //float humidityMagnitude = saturate(humidityVal);
 
                 half4 white = float4(1, 1, 1, 1);
                 half4 blue = float4(0, 0, 1, 1);
+                //if(humidityVal > 0.5f)
+                {   
+                    return float4(0, 0, humidityVal/100, 1);
+                }
 
-                return lerp(white, blue, humidityMagnitude);
+                return lerp(white, blue, humidityVal);
 
                 if(pos.y > HumidityValue)
                 {
-                    color = float4(0, 0, 1, 1);
-                    //color.w = 1.0;
+                    //color = float4(0, 0, 1, 1);
                 }
                 else
                 {
-                    color = float4(1, 0, 0, 1);
-                    //color.w = 0.0;
+                    //color = float4(1, 0, 0, 1);
                 }
 
                 //color.xyz = (pos/10 % 1).xyz;
-                color.w = 1.0;
+                //color.w = 1.0;
 
                 
                 return color;
