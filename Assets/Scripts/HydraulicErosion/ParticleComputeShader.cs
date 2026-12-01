@@ -42,6 +42,8 @@ namespace HydraulicErosion
 
         private ComputeBuffer _argsBuffer;
         private ComputeBuffer _particlesBuffer;
+        private int IntegrateKernal;
+        private int ComputeForceKernal;
 
         private static readonly int SizeProperty = Shader.PropertyToID("_size");
         private static readonly int ParticlesBufferProperty = Shader.PropertyToID("_particlesBuffer");
@@ -66,6 +68,8 @@ namespace HydraulicErosion
 
             _particlesBuffer = new ComputeBuffer(totalParticles, stride);
             _particlesBuffer.SetData(particles);
+            
+            SetupComputeBuffer();
         }
 
         private void Update()
@@ -84,6 +88,13 @@ namespace HydraulicErosion
                     castShadows: UnityEngine.Rendering.ShadowCastingMode.Off
                     );
             }
+        }
+
+        private void FixedUpdate()
+        {
+            shader.SetFloat("timestep", timestep);
+            shader.Dispatch(ComputeForceKernal, totalParticles / 100, 1, 1);
+            shader.Dispatch(IntegrateKernal, totalParticles / 100, 1, 1); //number of particles in simulation needs to be divisible by 100
         }
 
         private void SpawnParticlesInBox()
@@ -121,5 +132,30 @@ namespace HydraulicErosion
                 Gizmos.DrawWireSphere(spawnCenter, 0.1f);
             }
         }
+
+        [Header("Fluid Constants")] 
+        public float particleMass = 1f;
+        public float timestep = 0.007f;
+
+        private void SetupComputeBuffer()
+        {
+            IntegrateKernal = shader.FindKernel("Integrate");
+            ComputeForceKernal = shader.FindKernel("ComputeForces");
+            
+            shader.SetFloat("timestep", timestep);
+            shader.SetInt("particleLength", totalParticles);
+            shader.SetFloat("particleMass", particleMass);
+            shader.SetFloat("pi", Mathf.PI);
+            shader.SetFloat("radius", particleRadius);
+            shader.SetFloat("radius2", particleRadius * particleRadius);
+            shader.SetFloat("radius3", particleRadius * particleRadius * particleRadius);
+            shader.SetFloat("radius4", particleRadius * particleRadius * particleRadius * particleRadius);
+            shader.SetFloat("radius5", particleRadius * particleRadius * particleRadius * particleRadius * particleRadius);
+            
+            shader.SetBuffer(IntegrateKernal, "_particles", _particlesBuffer);
+            shader.SetBuffer(ComputeForceKernal, "_particles", _particlesBuffer);
+        }
+        
+
     }
 }

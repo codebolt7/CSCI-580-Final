@@ -1,14 +1,45 @@
-// Each #kernel tells which function to compile; you can have many kernels
-#pragma kernel CSMain
+#pragma kernel Integrate //use force to move
+#pragma kernel ComputeForces
 
-// Create a RenderTexture with enableRandomWrite flag and set it
-// with cs.SetTexture
-RWTexture2D<float4> Result;
-
-[numthreads(8,8,1)]
-void CSMain (uint3 id : SV_DispatchThreadID)
+struct Particle
 {
-    // TODO: insert actual code here!
+    float3 currentForce;
+    float3 velocity;
+    float3 position;
+};
 
-    Result[id.xy] = float4(id.x & id.y, (id.x & 15)/15.0, (id.y & 15)/15.0, 0.0);
+RWStructuredBuffer<Particle> _particles;
+
+float particleMass;
+
+float radius;
+float radius2;
+float radius3;
+float radius4;
+float radius5;
+float pi;
+int particleLength;
+float timestep;
+
+[numthreads(100, 1, 1)]
+void Integrate (uint3 id: SV_DispatchThreadID)
+{
+    float3 vel = _particles[id.x].velocity + ((_particles[id.x].currentForce/particleMass) * timestep);
+    _particles[id.x].velocity = vel;
+    _particles[id.x].position += vel * timestep;
+}
+
+[numthreads(100, 1, 1)]
+void ComputeForces (uint3 id: SV_DispatchThreadID)
+{
+    float3 origin = _particles[id.x].position;
+    float mass2 = particleMass * particleMass;
+
+    _particles[id.x].currentForce = float3(0, -9.81*particleMass, 0); //gravity
+}
+
+float StdKernal (float distanceSquared)
+{
+    float x = 1.0f - distanceSquared / radius2;
+    return 315.f/ (64.f * pi * radius) * x * x * x;
 }
