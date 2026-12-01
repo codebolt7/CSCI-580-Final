@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NaughtyAttributes;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class ChunkedMarchingCubes : MonoBehaviour
@@ -179,8 +178,7 @@ public class ChunkedMarchingCubes : MonoBehaviour
         foreach (var chunkIndex in queue)
         {
             _chunks[chunkIndex].UpdateMesh();
-            
-            yield break;
+            yield return null;
         }
         
         _updatingMeshes = false;
@@ -207,21 +205,28 @@ public class ChunkedMarchingCubes : MonoBehaviour
         List<Vector3Int> chunkIndices = new List<Vector3Int>();
         
         Vector3Int primaryIndex = new Vector3Int(point.x / ChunkSize.x, point.y / ChunkSize.y, point.z / ChunkSize.z);
-        _samples[primaryIndex][point.x % ChunkSize.x, point.y % ChunkSize.y, point.z % ChunkSize.z] = value;
+        if (!_samples.ContainsKey(primaryIndex))
+        {
+            return new List<Vector3Int>();
+        }
+
+        Vector3Int chunkPoint = new Vector3Int(point.x % ChunkSize.x, point.y % ChunkSize.y, point.z % ChunkSize.z);
+        _samples[primaryIndex][chunkPoint.x, chunkPoint.y, chunkPoint.z] = value;
         
         chunkIndices.Add(primaryIndex);
         
+        
         if (point.x % ChunkSize.x == 0)
         {
-            SetNeighboringChunkSamples(chunkIndices, Vector3Int.left, point, value);
+            SetNeighboringChunkSamples(chunkIndices, Vector3Int.left, chunkPoint, value);
         }
         if (point.y % ChunkSize.y == 0)
         {
-            SetNeighboringChunkSamples(chunkIndices, Vector3Int.down, point, value);
+            SetNeighboringChunkSamples(chunkIndices, Vector3Int.down, chunkPoint, value);
         }
         if (point.z % ChunkSize.z == 0)
         {
-            SetNeighboringChunkSamples(chunkIndices, Vector3Int.back, point, value);
+            SetNeighboringChunkSamples(chunkIndices, Vector3Int.back, chunkPoint, value);
         }
 
         return chunkIndices;
@@ -233,23 +238,15 @@ public class ChunkedMarchingCubes : MonoBehaviour
         List<Vector3Int> originalIndices = indices.ToList();
         foreach (Vector3Int index in originalIndices)
         {
-            if (!_chunks.ContainsKey(index)) continue; // Check if Chunk exists
+            if (!_chunks.ContainsKey(index + offset)) continue; // Check if Chunk exists
             
             indices.Add(index + offset);
-            float [,,] samples = _samples[index + offset];
+            float[,,] samples = _samples[index + offset];
             if (offset.x != 0)
-                try
-                {
-                    samples[ChunkSize.x, point.y, point.z] = value;
-                }
-                catch (Exception e)
-                {
-                    Debug.Log($"Original Chunk Index: {index} ==> {new Vector3Int(ChunkSize.x, point.y, point.z)}");
-                    throw;
-                }
-            else if (offset.y != 0) 
+                samples[ChunkSize.x, point.y, point.z] = value;
+            else if (offset.y != 0)
                 samples[point.x, ChunkSize.y, point.z] = value;
-            else if (offset.z != 0) 
+            else if (offset.z != 0)
                 samples[point.x, point.y, ChunkSize.z] = value;
         }
     }
