@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HydraulicErosion;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class CloudGenerator : Perlin3D
 {
@@ -15,9 +16,10 @@ public class CloudGenerator : Perlin3D
     [SerializeField] private int cloudSizeRain = 10;    // min cloud size (cell count) to place a rain spawner
     private Texture3D _densityTexture;
     private int _textureSize;
-
+    
     [Header("Wind")] 
-    [SerializeField] private Vector3 windSpeed = Vector3.zero;
+    [SerializeField] private Vector3 windDir = Vector3.zero;
+    [SerializeField] private float windSpeed = 1.0f;
     private Vector3 _windOffset = Vector3.zero;
     private Vector3 _currWindSpeed =  Vector3.zero;
 
@@ -31,7 +33,9 @@ public class CloudGenerator : Perlin3D
         _rainSpawnScript =  rainSpawnerPrefab.GetComponent<RainSpawning>();
         
         UIManager.Instance.OnRegenerate += UpdateInputValues;
-        
+
+        _currWindSpeed = windDir * windSpeed;
+        InitializeInputValues();
         CreateClouds();
     }
 
@@ -45,12 +49,21 @@ public class CloudGenerator : Perlin3D
         if (!_generationComplete) return;
 
         noiseScale = UIManager.Instance.GetCloudScale();
-        _currWindSpeed = windSpeed * UIManager.Instance.GetWindSpeed();
+        _currWindSpeed = windDir * UIManager.Instance.GetWindSpeed();
         cloudThreshold = UIManager.Instance.GetCloudThreshold();
         rainThreshold = UIManager.Instance.GetRainThreshold();
         _rainSpawnScript.maxParticleDistanceFromSpawner = UIManager.Instance.GetRainSpread();
         
         CreateClouds();
+    }
+
+    private void InitializeInputValues()
+    {
+        UIManager.Instance.SetCloudScale(noiseScale);
+        UIManager.Instance.SetWindSpeed(windSpeed);
+        UIManager.Instance.SetCloudThreshold(cloudThreshold);
+        UIManager.Instance.SetRainThreshold(rainThreshold);
+        UIManager.Instance.SetRainSpread(_rainSpawnScript.maxParticleDistanceFromSpawner);
     }
 
     private void UpdateWindOffset()

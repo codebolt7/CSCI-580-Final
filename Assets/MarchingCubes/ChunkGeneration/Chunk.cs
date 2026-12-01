@@ -337,7 +337,7 @@ public class Chunk : MonoBehaviour
 
 	    _meshMaker.FinalizeMesh();
 	    
-	    Debug.Log($"Time to UpdateMesh: {Time.realtimeSinceStartup - startTime}");
+	    //Debug.Log($"Time to UpdateMesh: {Time.realtimeSinceStartup - startTime}");
     }
 
     private void MarchCube(int x, int y, int z)
