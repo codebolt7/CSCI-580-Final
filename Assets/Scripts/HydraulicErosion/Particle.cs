@@ -29,9 +29,7 @@ namespace HydraulicErosion
 
         private bool isOnGround = false;
 
-        //humidity values
-        [SerializeField] private float humidityRate = 0.05f;
-        [SerializeField] private float initialHumidityRelease = 0.1f;
+
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();
@@ -85,7 +83,7 @@ namespace HydraulicErosion
 
                 chunkedMarchingCubes.MyChunkTerrainGeneration.Humidity[
                     (int)transform.position.x, (int)transform.position.y, (int)transform.position.z]
-                    += (humidityRate * Time.deltaTime);
+                    += (chunkedMarchingCubes.HumidityRate * Time.deltaTime);
             }
         }
 
@@ -117,7 +115,8 @@ namespace HydraulicErosion
             {
                 chunkedMarchingCubes = other.gameObject.GetComponentInParent<ChunkedMarchingCubes>();
                 //add humidity value from particle 
-                chunkedMarchingCubes.MyChunkTerrainGeneration.Humidity[(int)transform.position.x, (int)transform.position.y, (int)transform.position.z] += initialHumidityRelease;
+                chunkedMarchingCubes.MyChunkTerrainGeneration.Humidity[(int)transform.position.x, (int)transform.position.y, (int)transform.position.z] 
+                    += chunkedMarchingCubes.InitialHumidityRelease;
 
                 isOnGround = true;
                 

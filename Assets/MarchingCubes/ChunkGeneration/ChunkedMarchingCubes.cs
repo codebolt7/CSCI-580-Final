@@ -32,7 +32,11 @@ public class ChunkedMarchingCubes : MonoBehaviour
     public ChunkTerrainGeneration MyChunkTerrainGeneration;
 
     public Vector3 WorldUpperBound; 
-    public Vector3 WorldLowerBound; 
+    public Vector3 WorldLowerBound;
+
+    //humidity values
+    [SerializeField] public float HumidityRate = 0.05f;
+    [SerializeField] public float InitialHumidityRelease = 0.1f;
 
     private void Start()
     {
