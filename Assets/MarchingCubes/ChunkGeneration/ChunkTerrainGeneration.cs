@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using NaughtyAttributes;
+using Random = UnityEngine.Random;
 
 public class ChunkTerrainGeneration : MonoBehaviour
 {
@@ -32,7 +33,8 @@ public class ChunkTerrainGeneration : MonoBehaviour
     [Button]
     public void GenerateAndLoadTerrain()
     {
-        var randomness = new System.Random(seed);
+        var randomness = new System.Random(
+            seed == -1 ? Random.Range(Int32.MinValue, Int32.MaxValue) : seed);
 
         xOffset = (float)(randomness.NextDouble() * 10000);
         zOffset = (float)(randomness.NextDouble() * 10000);
