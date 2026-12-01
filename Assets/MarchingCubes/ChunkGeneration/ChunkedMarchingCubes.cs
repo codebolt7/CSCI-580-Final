@@ -20,7 +20,7 @@ public class ChunkedMarchingCubes : MonoBehaviour
     [SerializeField, ReadOnly] private float[,,] _samplePoints;
     
     // Arrays
-    private Dictionary<Vector3Int, Chunk> _chunks = new();
+    public Dictionary<Vector3Int, Chunk> _chunks = new();
     private Dictionary<Vector3Int, float[,,]> _samples = new();
     private HashSet<Vector3Int> _queuedToChange = new();
 

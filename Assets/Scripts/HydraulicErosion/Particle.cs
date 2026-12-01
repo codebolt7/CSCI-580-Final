@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Pool;
@@ -30,9 +31,9 @@ namespace HydraulicErosion
 
         private bool isOnGround = false;
 
-        private ChunkBasedRendering chunkBasedRenderer;
-        private ChunkBasedRendering.Chunk[] chunkList;
-        private ChunkBasedRendering.Chunk? closestChunk;
+        // private ChunkBasedRendering chunkBasedRenderer;
+        private Chunk[] chunkList;
+        private Chunk closestChunk;
 
         //humidity values
         [SerializeField] private float humidityRate = 0.05f;
@@ -40,9 +41,10 @@ namespace HydraulicErosion
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();
+            chunkedMarchingCubes = FindAnyObjectByType<ChunkedMarchingCubes>(); //assuming only 1 in scene
 
-            chunkBasedRenderer = FindAnyObjectByType<ChunkBasedRendering>(); //assumes only 1 of these
-            chunkList = chunkBasedRenderer.chunksList;
+            // chunkBasedRenderer = FindAnyObjectByType<ChunkBasedRendering>(); //assumes only 1 of these
+            chunkList = chunkedMarchingCubes._chunks.Values.ToArray();
         }
 
         private void OnEnable()
@@ -51,10 +53,10 @@ namespace HydraulicErosion
             sediment = 0.0f;
         }
 
-        private void FixedUpdate()
-        {
-            UpdateSedimentation();
-        }
+        // private void FixedUpdate()
+        // {
+        //     UpdateSedimentation();
+        // }
 
         private void UpdateSedimentation()
         {
@@ -222,13 +224,13 @@ namespace HydraulicErosion
 
         private void FindClosestChunk()
         {
-            float size = chunkBasedRenderer.chunkSize;
+            float size = chunkedMarchingCubes.ChunkSize.x; //assumes chunks are cubes
             
-            ChunkBasedRendering.Chunk? tempClosestChunk = null;
+            Chunk tempClosestChunk = null;
             
-            foreach (ChunkBasedRendering.Chunk chunk in chunkList)
+            foreach (Chunk chunk in chunkList)
             {
-                Vector3 positionInChunk = transform.position - chunk.chunkObject.transform.position;
+                Vector3 positionInChunk = transform.position - chunk.gameObject.transform.position;
                 if (positionInChunk.x >= 0 && positionInChunk.x <= size && positionInChunk.y >= 0 &&
                     positionInChunk.y <= size && positionInChunk.z >= 0 && positionInChunk.z <= size)
                 {
@@ -240,10 +242,10 @@ namespace HydraulicErosion
             if (tempClosestChunk != null && !Nullable.Equals(tempClosestChunk, closestChunk))
             {
                 closestChunk = tempClosestChunk;
-                Debug.Log("found closest chunk, particle: " + name,this);
-                Debug.Log("found closest chunk: " + closestChunk.Value.chunkObject.name, closestChunk.Value.chunkObject);
-                marchingCubes = closestChunk.Value.chunkObject.GetComponent<MarchingCubes>();
-                meshMaker = closestChunk.Value.chunkObject.GetComponentInChildren<MeshMaker>();
+                // Debug.Log("found closest chunk, particle: " + name,this);
+                // Debug.Log("found closest chunk: " + closestChunk.Value.chunkObject.name, closestChunk.Value.chunkObject);
+                //marchingCubes = closestChunk.gameObject.GetComponent<MarchingCubes>();
+                meshMaker = closestChunk.gameObject.GetComponentInChildren<MeshMaker>();
             }
         }
 
