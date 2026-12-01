@@ -391,6 +391,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2471948359052656504, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: windSpeed.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2471948359052656504, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: windSpeed.z
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3577362591675355978, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
       propertyPath: m_Name
       value: Cloud Volume
