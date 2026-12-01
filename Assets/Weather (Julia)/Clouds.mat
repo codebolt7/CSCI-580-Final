@@ -32,14 +32,14 @@ Material:
     - ExtinctionCoefficient: 2
     - _Absorption: 1.05
     - _CloudScale: 1
-    - _CloudThreshold: 0.6184035
+    - _CloudThreshold: 0.6
     - _DensityMultiplier: 0.63
     - _ExtinctionCoefficient: 45.7
     - _MaxSteps: 100
     - _StepSize: 0.02
     m_Colors:
     - _CloudColor: {r: 1, g: 1, b: 1, a: 1}
-    - _WindOffset: {r: 0.09571006, g: 0, b: 0.09571006, a: 0}
+    - _WindOffset: {r: 0.109494925, g: 0, b: 0.109494925, a: 0}
     - _WindSpeed: {r: 0.25, g: 0, b: 0.25, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
