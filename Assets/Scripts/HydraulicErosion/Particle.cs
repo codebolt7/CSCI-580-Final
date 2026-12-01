@@ -20,7 +20,8 @@ namespace HydraulicErosion
         
         private bool hasSediment;
         private float particleLifetime = 10.0f;
-        private float depositionStrength = 0.01f;
+        private float depositionStrength = 0.001f;
+        private float depositionSpeedMultiplier = 0.001f;
         private float erosionSpeed = 10.0f;
         private float erosionStrength = -0.001f; 
         private float depositSpeed = 1.0f;
@@ -44,7 +45,7 @@ namespace HydraulicErosion
 
         private void FixedUpdate()
         {
-            sedimentEquilibrium = volume * particleRigidBody.linearVelocity.sqrMagnitude;
+            sedimentEquilibrium = volume * (particleRigidBody.linearVelocity.sqrMagnitude * depositionSpeedMultiplier);
 
             if (sedimentEquilibrium < 0.0)
             {
@@ -58,7 +59,7 @@ namespace HydraulicErosion
 
             if (chunkedMarchingCubes != null)
             {
-                chunkedMarchingCubes.AddToCube(transform.position, sedimentChange);
+                chunkedMarchingCubes.AddToCube(transform.position, -sedimentChange);
             }
         }
 
@@ -110,14 +111,14 @@ namespace HydraulicErosion
                 
                 isOnGround = true;
                 
-                // if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed && !hasSediment)
-                // {
-                //     Erode(other.GetContact(0).point);
-                // }
-                // else if (hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
-                // {
-                //     Deposit(other.GetContact(0).point);
-                // }
+                if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed && !hasSediment)
+                {
+                    Erode(other.GetContact(0).point);
+                }
+                else if (hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
+                {
+                    Deposit(other.GetContact(0).point);
+                }
             }
             else if (other.gameObject.CompareTag("BottomOfWorld"))
             {
