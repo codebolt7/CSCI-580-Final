@@ -58,22 +58,68 @@ public class ChunkBasedRendering : MonoBehaviour
         }
         
         int i = 0;
+
+        int xWrapCount = 0;
+        int yWrapCount = 0;
+        int zWrapCount = 0;
+        
         for (int x = 0; x < chunksInXDirection; x++)
         {
+            int newX;
+            
+            if (x % 2 == 0)
+            {
+                newX = -xWrapCount;
+                xWrapCount++;
+            }
+            else
+            {
+                newX = xWrapCount;
+            }
+
+            yWrapCount = 0;
+            
             for (int y = 0; y < chunksInYDirection; y++)
             {
+                int newY;
+            
+                if (y % 2 == 0)
+                {
+                    newY = -yWrapCount;
+                    yWrapCount++;
+                }
+                else
+                {
+                    newY = yWrapCount;
+                }
+
+                zWrapCount = 0;
+                
                 for (int z = 0; z < chunksInZDirection; z++)
                 {
+                    
+                    int newZ;
+            
+                    if (z % 2 == 0)
+                    {
+                        newZ = -zWrapCount;
+                        zWrapCount++;
+                    }
+                    else
+                    {
+                        newZ = zWrapCount;
+                    }
+                    
                     GameObject chunkObject = Instantiate(chunkPrefab, this.transform);
 
                     TerrainGenerator terrainGenerator = chunkObject.GetComponent<TerrainGenerator>();
                     terrainGenerator.gridSize = chunkSize;
                     terrainGenerator.seed = finalSeed;
-                    terrainGenerator.chunkOffset = new Vector3(chunkSize * x, chunkSize * y, chunkSize * z);
+                    terrainGenerator.chunkOffset = new Vector3(chunkSize * newX, chunkSize * newY, chunkSize * newZ);
                     
                     chunkObject.GetComponent<MarchingCubes>().StartMarchingCube();
-                    chunkObject.transform.position = new Vector3(x * chunkSize, y * chunkSize, z * chunkSize);
-                    chunksList[i] = new Chunk(new Vector3Int(x, y, z), chunkObject);
+                    chunkObject.transform.position = new Vector3(newX * chunkSize, newY * chunkSize, newZ * chunkSize);
+                    chunksList[i] = new Chunk(new Vector3Int(newX, newY, newZ), chunkObject);
                     i++;
                 }
             }

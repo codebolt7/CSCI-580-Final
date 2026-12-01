@@ -69,8 +69,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TerrainGenerator
   gridSize: 20
   seed: -1
+  chunkOffset: {x: 0, y: 0, z: 0}
   noiseScale: 0.03
-  heightMultiplier: 15
+  heightMultiplier: 25
 --- !u!1 &7016484281934853000
 GameObject:
   m_ObjectHideFlags: 0

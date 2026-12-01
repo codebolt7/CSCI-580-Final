@@ -595,9 +595,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChunkBasedRendering
   chunkPrefab: {fileID: 1526481399168469561, guid: 06d618cd9a5c98049806da62afdbdc80, type: 3}
   chunkSize: 16
-  chunksInXDirection: 8
-  chunksInYDirection: 1
-  chunksInZDirection: 8
+  chunksInXDirection: 5
+  chunksInYDirection: 3
+  chunksInZDirection: 5
   seed: -1
 --- !u!1 &1995758746
 GameObject:
