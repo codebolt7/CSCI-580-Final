@@ -7,6 +7,7 @@ Shader "Custom/MarchingCubes"
     { 
         HumidityValue ("Humidity Value", Float) = 0.0
         _HumidityTexture ("Humidity Texture", 3D) = "" {}
+        _cloudShadowTexture ("Cloud Shadow Texture", 3D) = "" {}
         [HideInInspector] _Cull ("Cull", Float) = 2
     }
 
@@ -38,6 +39,14 @@ Shader "Custom/MarchingCubes"
             TEXTURE3D(_HumidityTexture);
             SAMPLER(sampler_HumidityTexture);
             float4 _HumidityTextureSize;
+            TEXTURE3D(_cloudShadowTexture);
+            SAMPLER(sampler_cloudShadowTexture);
+            float4 _cloudShadowTextureSize;
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _CloudShadowOffset;            
+                float _CloudThreshold;
+            CBUFFER_END
 
             // The structure definition defines which variables it contains.
             // This example uses the Attributes structure as an input structure in
@@ -86,9 +95,8 @@ Shader "Custom/MarchingCubes"
 
                 float humidityVal = SAMPLE_TEXTURE3D(_HumidityTexture, sampler_HumidityTexture, textureIndex).xyz;
                 humidityVal /= 100.0f;
-                //float humidityMagnitude = saturate(humidityVal);
-
-                half4 water = float4(0.055, 0.38, 0.388,1);
+             
+                half4 water = float4(0.522, 0.604, 0.659,1);
                 half4 sand = float4(0.812, 0.745, 0.502, 1);
                 half4 grass = float4(0.447, 0.549, 0.165, 1); 
                 half4 mountain = float4(0.302, 0.282, 0.247, 1);
@@ -103,7 +111,7 @@ Shader "Custom/MarchingCubes"
                 float height6 = 0.75; // mountain - mountaintop
                 float height7 = 0.8; //mountaintop
 
-                half4 landColor= white;
+                half4 landColor= sand;
 
                 if (currHeight < height1) // sand
                 {
@@ -136,6 +144,15 @@ Shader "Custom/MarchingCubes"
                 {
                     landColor= mountainTop;
                 }
+
+                float cloudShadowVal = SAMPLE_TEXTURE3D(_cloudShadowTexture, sampler_cloudShadowTexture, textureIndex).xyz;
+                cloudShadowVal = max(0.0, cloudShadowVal - _CloudThreshold);       
+                half4 shadowColor = float4(0.192, 0.271, 0.322,1);
+                float maskStrength = 1.0;
+
+                float mask = saturate(cloudShadowVal);
+                half4 tintedColor = lerp(landColor, shadowColor, mask);
+                half4 shadowedColor = lerp(landColor, shadowColor, mask * maskStrength);
 
                 //blend land + water colors
                 half4 finalColor = lerp(landColor, water, humidityVal);
