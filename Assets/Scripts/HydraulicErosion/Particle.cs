@@ -21,15 +21,29 @@ namespace HydraulicErosion
         private float particleLifetime = 10.0f;
         private float erosionSpeed = 10.0f;
         private float erosionStrength = -0.001f; 
-        private float depositSpeed = 2.0f;
+        private float depositSpeed = 1.0f;
         private float depositStrength = 0.001f;
+
+        private bool isOnGround = false;
 
         private void Start()
         {
             particleRigidBody = GetComponent<Rigidbody>();
             marchingCubes = FindAnyObjectByType<MarchingCubes>();
         }
-        
+
+        private void FixedUpdate()
+        {
+            if (isOnGround && !hasSediment && particleRigidBody.linearVelocity.magnitude >= erosionSpeed)
+            {
+                Erode();
+            }
+            else if (isOnGround && hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
+            {
+                Deposit();
+            }
+        }
+
         public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
 
         public void StartRainTimer()
@@ -48,19 +62,28 @@ namespace HydraulicErosion
         {
             if (other.gameObject.CompareTag("MarchingCube"))
             {
-                if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed)
+                isOnGround = true;
+                
+                if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed && !hasSediment)
                 {
                     Erode();
                 }
                 else if (hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
                 {
-                    Debug.Log("Depositing due to slow speed");
                     Deposit();
                 }
             }
             else if (other.gameObject.CompareTag("BottomOfWorld"))
             {
                 Evaporate();
+            }
+        }
+
+        private void OnCollisionExit(Collision other)
+        {
+            if (other.gameObject.CompareTag("MarchingCube"))
+            {
+                isOnGround = false;
             }
         }
 

@@ -602,7 +602,7 @@ MonoBehaviour:
   MeshMaker: {fileID: 763733809}
   CreateTemplateOnStart: 1
   VisibilityThreshold: 0.378
-  UpdateFrequency: 0.5
+  UpdateFrequency: 1
   showGizmos: 0
   showHiddenSamples: 0
   showVisibleSamples: 0
