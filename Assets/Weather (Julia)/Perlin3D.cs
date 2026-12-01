@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class Perlin3D : MonoBehaviour
 {
+    protected bool _generationComplete = false;
+    
     [Header("Noise Parameters")]
     [SerializeField] protected int gradientGridSize = 5;
     private Vector3[,,] _gradientGrid;
@@ -9,17 +11,19 @@ public class Perlin3D : MonoBehaviour
     [SerializeField] protected int noiseArrSizeX = 10;
     [SerializeField] protected int noiseArrSizeY = 10;
     [SerializeField] protected int noiseArrSizeZ = 10;
-    private float[,,] _noiseArray;
+    protected float[,,] NoiseArray;
     
     [Header("Noise Generation Testing")]
     [SerializeField] protected bool regenerate = false;
     [SerializeField] private bool useSeed = false;
     [SerializeField] private int seed = 69420;
     
-    private void CreatePerlinArray()
+    protected void CreatePerlinArray()
     {
+        _generationComplete = false;
+        
         GenerateGradientGrid();
-        _noiseArray = new float[noiseArrSizeX, noiseArrSizeY, noiseArrSizeZ];
+        NoiseArray = new float[noiseArrSizeX, noiseArrSizeY, noiseArrSizeZ];
 
         for (int z = 0; z < noiseArrSizeZ; z++)
         {
@@ -27,10 +31,12 @@ public class Perlin3D : MonoBehaviour
             {
                 for (int x = 0; x < noiseArrSizeX; x++)
                 {
-                    _noiseArray[x,y,z] = (GetPerlinAtPos(x, y, z) + 1) / 2;
+                    NoiseArray[x,y,z] = CalcPerlinAtPos(x, y, z);
                 }
             }
         }
+
+        _generationComplete = true;
     }
     protected void GenerateGradientGrid()
     {
@@ -57,15 +63,14 @@ public class Perlin3D : MonoBehaviour
             }
         }
     }
-    
-    private Vector3 GetGradientAtPos(int x, int y, int z)
+    private Vector3 CalcGradientAtPos(int x, int y, int z)
     {
         x = (x % gradientGridSize + gradientGridSize) % gradientGridSize;
         y = (y % gradientGridSize + gradientGridSize) % gradientGridSize;
         z = (z % gradientGridSize + gradientGridSize) % gradientGridSize;
         return _gradientGrid[x, y, z];
     }
-    protected float GetPerlinAtPos(float x, float y, float z)
+    protected float CalcPerlinAtPos(float x, float y, float z)
     {
         int x0 = Mathf.FloorToInt(x);
         int y0 = Mathf.FloorToInt(y);
@@ -81,17 +86,22 @@ public class Perlin3D : MonoBehaviour
 
         Vector3 p = new(dx, dy, dz);
 
-        float a = Vector3.Dot(GetGradientAtPos(x0, y0, z0), p);
-        float b = Vector3.Dot(GetGradientAtPos(x1, y0, z0), p - Vector3.right);
-        float c = Vector3.Dot(GetGradientAtPos(x0, y1, z0), p - Vector3.up);
-        float d = Vector3.Dot(GetGradientAtPos(x1, y1, z0), p - Vector3.right - Vector3.up);
+        float a = Vector3.Dot(CalcGradientAtPos(x0, y0, z0), p);
+        float b = Vector3.Dot(CalcGradientAtPos(x1, y0, z0), p - Vector3.right);
+        float c = Vector3.Dot(CalcGradientAtPos(x0, y1, z0), p - Vector3.up);
+        float d = Vector3.Dot(CalcGradientAtPos(x1, y1, z0), p - Vector3.right - Vector3.up);
 
-        float e = Vector3.Dot(GetGradientAtPos(x0, y0, z1), p - Vector3.forward);
-        float f = Vector3.Dot(GetGradientAtPos(x1, y0, z1), p - Vector3.right - Vector3.forward);
-        float g = Vector3.Dot(GetGradientAtPos(x0, y1, z1), p - Vector3.up - Vector3.forward);
-        float h = Vector3.Dot(GetGradientAtPos(x1, y1, z1), p - Vector3.one);
+        float e = Vector3.Dot(CalcGradientAtPos(x0, y0, z1), p - Vector3.forward);
+        float f = Vector3.Dot(CalcGradientAtPos(x1, y0, z1), p - Vector3.right - Vector3.forward);
+        float g = Vector3.Dot(CalcGradientAtPos(x0, y1, z1), p - Vector3.up - Vector3.forward);
+        float h = Vector3.Dot(CalcGradientAtPos(x1, y1, z1), p - Vector3.one);
         
-        return Trilerp(a, b, c, d, e, f, g, h, Fade(dx), Fade(dy), Fade(dz));
+        return (Trilerp(a, b, c, d, e, f, g, h, Fade(dx), Fade(dy), Fade(dz)) + 1) / 2;
+    }
+
+    protected float GetPerlinAtPos(int x, int y, int z)
+    {
+        return NoiseArray[x, y, z];
     }
     
     #region math helpers
