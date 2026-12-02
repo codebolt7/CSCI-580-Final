@@ -343,7 +343,7 @@ Transform:
   m_GameObject: {fileID: 726844220}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 9.55506, y: 19.8228, z: 11.89198}
+  m_LocalPosition: {x: 20, y: 30, z: 11.89198}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -363,13 +363,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HydraulicErosion.ParticleComputeShader
   ShowSpheres: 1
   numToSpawn: {x: 10, y: 10, z: 10}
-  spawnCenter: {x: 0, y: 0, z: 0}
   particleRadius: 0.5
   particleMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
   particleRenderSize: 1
   material: {fileID: 2100000, guid: 29e13f2d8c22e6c41b271a705c6529f9, type: 2}
-  shader: {fileID: 0}
+  shader: {fileID: 7200000, guid: 0c866ac6e82d6044c9df22275c2ebbdd, type: 3}
   particles: []
+  chunks: []
+  particleMass: 1
+  timestep: 0.007
 --- !u!1 &739658153
 GameObject:
   m_ObjectHideFlags: 0
@@ -730,7 +732,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1927090019
 MonoBehaviour:
   m_ObjectHideFlags: 0

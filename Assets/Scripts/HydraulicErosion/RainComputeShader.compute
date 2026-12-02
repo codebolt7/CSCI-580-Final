@@ -1,14 +1,22 @@
 #pragma kernel Integrate //use force to move
 #pragma kernel ComputeForces
+#pragma kernel FindClosestChunk
+
+struct Chunk
+{
+    float3 position;
+};
 
 struct Particle
 {
     float3 currentForce;
     float3 velocity;
     float3 position;
+    Chunk closestChunk;
 };
 
 RWStructuredBuffer<Particle> _particles;
+RWStructuredBuffer<Chunk> _chunks;
 
 float particleMass;
 
@@ -19,7 +27,11 @@ float radius4;
 float radius5;
 float pi;
 int particleLength;
+int chunkLength;
+float chunkSize;
 float timestep;
+
+#define FLT_MAX 3.402823466e+38
 
 [numthreads(100, 1, 1)]
 void Integrate (uint3 id: SV_DispatchThreadID)
@@ -36,6 +48,37 @@ void ComputeForces (uint3 id: SV_DispatchThreadID)
     float mass2 = particleMass * particleMass;
 
     _particles[id.x].currentForce = float3(0, -9.81*particleMass, 0); //gravity
+}
+
+[numthreads(100, 1, 1)]
+void FindClosestChunk(uint3 id: SV_DispatchThreadID)
+{
+    Chunk tempClosestChunk = (Chunk)0;
+    bool chunkFound = false;
+    
+    float closestChunkDistance = FLT_MAX;
+            
+    for (int i = 0; i < chunkLength; i++)
+    {
+        float3 positionInChunk = _particles[id.x].position - _chunks[i].position;
+        float tempDistance = length(positionInChunk);
+
+        if (closestChunkDistance > tempDistance)
+        {
+            if (positionInChunk.x + chunkSize >= 0 && positionInChunk.x - chunkSize <= chunkSize && positionInChunk.y + chunkSize >= 0 &&
+                positionInChunk.y - chunkSize <= chunkSize && positionInChunk.z + chunkSize >= 0 && positionInChunk.z - chunkSize <= chunkSize)
+            {
+                closestChunkDistance = tempDistance;
+                tempClosestChunk = _chunks[i];
+                chunkFound = true;
+            }
+        }
+    }
+
+    if (chunkFound && any(tempClosestChunk.position != _particles[id.x].closestChunk.position))
+    {
+        _particles[id.x].closestChunk = tempClosestChunk;
+    }
 }
 
 float StdKernal (float distanceSquared)

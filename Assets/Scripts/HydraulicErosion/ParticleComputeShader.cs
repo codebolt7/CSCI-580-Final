@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
+using NaughtyAttributes;
 using UnityEngine;
 
 namespace HydraulicErosion
@@ -12,24 +14,24 @@ namespace HydraulicErosion
         public Vector3 currentForce;
         public Vector3 velocity;
         public Vector3 position;
+        public GPUChunk closestChunk;
+    }
+
+    [System.Serializable]
+    [StructLayout(LayoutKind.Sequential)]
+    public struct GPUChunk
+    {
+        public Vector3 position;
     }
     
     public class ParticleComputeShader : MonoBehaviour
     {
-        int stride; 
+        int particleStride; 
 
         public bool ShowSpheres = true;
         public Vector3Int numToSpawn = new Vector3Int(10, 10, 10);
-
-        private int totalParticles
-        {
-            get
-            {
-                return numToSpawn.x * numToSpawn.y * numToSpawn.z;
-            }
-        }
-
-        public Vector3 spawnCenter;
+        
+        //public Vector3 spawnCenter;
         public float particleRadius = 0.1f;
 
         public Mesh particleMesh;
@@ -39,18 +41,36 @@ namespace HydraulicErosion
 
         public ComputeShader shader;
         public WaterParticle[] particles;
+        public GPUChunk[] chunks;
 
         private ComputeBuffer _argsBuffer;
         private ComputeBuffer _particlesBuffer;
+        private ComputeBuffer _chunksBuffer;
+        
         private int IntegrateKernal;
         private int ComputeForceKernal;
+        private int findClosestChunkKernal;
 
         private static readonly int SizeProperty = Shader.PropertyToID("_size");
         private static readonly int ParticlesBufferProperty = Shader.PropertyToID("_particlesBuffer");
+        private static readonly int ChunksBufferProperty = Shader.PropertyToID("_chunksBuffer");
+
+        private ChunkedMarchingCubes chunkedMarchingCubes;
+
+        private bool shaderHasStarted = false;
         
-        void Awake()
+        private int totalParticles
         {
-           stride = Marshal.SizeOf<WaterParticle>();
+            get
+            {
+                return numToSpawn.x * numToSpawn.y * numToSpawn.z;
+            }
+        }
+
+        [Button]
+        private void StartComputeShader()
+        {
+            particleStride = Marshal.SizeOf<WaterParticle>();
             
             uint[] args =
             {
@@ -66,14 +86,35 @@ namespace HydraulicErosion
             
             SpawnParticlesInBox();
 
-            _particlesBuffer = new ComputeBuffer(totalParticles, stride);
+            chunkedMarchingCubes = FindAnyObjectByType<ChunkedMarchingCubes>(); //assume only 1 in scene
+
+            Chunk[] chunkObjects = chunkedMarchingCubes._chunks.Values.ToArray();
+            chunks = new GPUChunk[chunkObjects.Length];
+
+            for(int i = 0; i < chunkObjects.Length; i++)
+            {
+                chunks[i].position = chunkObjects[i].gameObject.transform.position;
+            }
+
+            _particlesBuffer = new ComputeBuffer(totalParticles, particleStride);
+            _chunksBuffer = new ComputeBuffer(chunkObjects.Length, Marshal.SizeOf<GPUChunk>());
             _particlesBuffer.SetData(particles);
+            _chunksBuffer.SetData(chunks);
             
             SetupComputeBuffer();
+
+            shaderHasStarted = true;
+        }
+        
+        void Awake()
+        {
+           
         }
 
         private void Update()
         {
+            if (!shaderHasStarted) return;
+            
             material.SetFloat(SizeProperty, particleRenderSize);
             material.SetBuffer(ParticlesBufferProperty, _particlesBuffer);
 
@@ -92,14 +133,17 @@ namespace HydraulicErosion
 
         private void FixedUpdate()
         {
+            if (!shaderHasStarted) return; 
+            
             shader.SetFloat("timestep", timestep);
+            shader.Dispatch(findClosestChunkKernal, totalParticles / 100, 1, 1);
             shader.Dispatch(ComputeForceKernal, totalParticles / 100, 1, 1);
             shader.Dispatch(IntegrateKernal, totalParticles / 100, 1, 1); //number of particles in simulation needs to be divisible by 100
         }
 
         private void SpawnParticlesInBox()
         {
-            Vector3 spawnPoint = spawnCenter;
+            Vector3 spawnPoint = transform.position;
             List<WaterParticle> _particles = new List<WaterParticle>();
 
             for (int x = 0; x < numToSpawn.x; x++)
@@ -129,7 +173,7 @@ namespace HydraulicErosion
             if (!Application.isPlaying)
             {
                 Gizmos.color = Color.cyan;
-                Gizmos.DrawWireSphere(spawnCenter, 0.1f);
+                Gizmos.DrawWireSphere(transform.position, 0.1f);
             }
         }
 
@@ -141,6 +185,10 @@ namespace HydraulicErosion
         {
             IntegrateKernal = shader.FindKernel("Integrate");
             ComputeForceKernal = shader.FindKernel("ComputeForces");
+            findClosestChunkKernal = shader.FindKernel("FindClosestChunk");
+            
+            shader.SetFloat("chunkSize", chunkedMarchingCubes.ChunkSize.x); //assuming size is cube
+            shader.SetInt("chunkLength", chunks.Length);
             
             shader.SetFloat("timestep", timestep);
             shader.SetInt("particleLength", totalParticles);
@@ -154,8 +202,8 @@ namespace HydraulicErosion
             
             shader.SetBuffer(IntegrateKernal, "_particles", _particlesBuffer);
             shader.SetBuffer(ComputeForceKernal, "_particles", _particlesBuffer);
+            shader.SetBuffer(findClosestChunkKernal, "_particles", _particlesBuffer);
+            shader.SetBuffer(findClosestChunkKernal, "_chunks", _chunksBuffer);
         }
-        
-
     }
 }
