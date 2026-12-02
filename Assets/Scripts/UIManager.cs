@@ -12,9 +12,11 @@ public class UIManager : MonoBehaviour
     
     [SerializeField] private Slider cloudScaleSlider;
     [SerializeField] private Slider cloudThresholdSlider;
+    
     [SerializeField] private Slider rainThresholdSlider;
     [SerializeField] private Slider rainSpreadSlider;
     [SerializeField] private Slider rainPowerSlider;
+    
     [SerializeField] private Slider windSpeedSlider;
     
     public static UIManager Instance { get; private set; }
@@ -34,10 +36,12 @@ public class UIManager : MonoBehaviour
         cloudScaleSlider.onValueChanged.AddListener(MarkDirty);
         cloudThresholdSlider.onValueChanged.AddListener(MarkDirty);
         cloudThresholdSlider.onValueChanged.AddListener(ClampRainThreshold);
+        
         rainThresholdSlider.onValueChanged.AddListener(MarkDirty);
         rainThresholdSlider.onValueChanged.AddListener(ClampRainThreshold);
         rainSpreadSlider.onValueChanged.AddListener(MarkDirty);
         rainPowerSlider.onValueChanged.AddListener(MarkDirty);
+        
         windSpeedSlider.onValueChanged.AddListener(MarkDirty);
         
         regenButton.onClick.AddListener(() =>
