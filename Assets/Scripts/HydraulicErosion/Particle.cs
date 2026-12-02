@@ -57,15 +57,15 @@ namespace HydraulicErosion
         // {
         //     UpdateSedimentation();
         // }
-        private void FixedUpdate()
-        {
-            if (particleRigidBody == null)
-            {
-                particleRigidBody = GetComponent<Rigidbody>();
-            }
-                
-            UpdateSedimentation();
-        }
+        // private void FixedUpdate()
+        // {
+        //     if (particleRigidBody == null)
+        //     {
+        //         particleRigidBody = GetComponent<Rigidbody>();
+        //     }
+        //         
+        //     UpdateSedimentation();
+        // }
 
         private void UpdateSedimentation()
         {
