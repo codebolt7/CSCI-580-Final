@@ -28,11 +28,18 @@ Shader "Instanced/GridTestParticleShader" {
 				float _size;
 	            float4 _Color;
 
+				struct Chunk
+				{
+				    float3 position;
+				};
+
 				struct Particle
 				{
 	                float3 currentForce;
 	                float3 velocity;
 					float3 position;
+					Chunk closestChunk;
+					int isColliding;
 				};
 
 				#ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED

@@ -14,11 +14,12 @@ struct Particle
     float3 velocity;
     float3 position;
     Chunk closestChunk;
+    int isColliding; //0 = false, 1= true
 };
 
 RWStructuredBuffer<Particle> _particles;
 RWStructuredBuffer<Chunk> _chunks;
-RWStructuredBuffer<Chunk> _samples;
+RWStructuredBuffer<float> _samples;
 
 float particleMass;
 
@@ -33,6 +34,11 @@ int chunkLength;
 float chunkSize;
 float timestep;
 
+float3 worldMin;
+int3 gridSamples;
+float visibilityThreshold;
+
+
 #define FLT_MAX 3.402823466e+38
 
 [numthreads(100, 1, 1)]
@@ -46,10 +52,15 @@ void Integrate (uint3 id: SV_DispatchThreadID)
 [numthreads(100, 1, 1)]
 void ComputeForces (uint3 id: SV_DispatchThreadID)
 {
-    float3 origin = _particles[id.x].position;
-    float mass2 = particleMass * particleMass;
-
-    _particles[id.x].currentForce = float3(0, -9.81*particleMass, 0); //gravity
+    if (_particles[id.x].isColliding == 1) //temporary
+    {
+        _particles[id.x].currentForce = float3(0,0,0);
+        _particles[id.x].velocity = float3(0,0,0);
+    }
+    else
+    {
+        _particles[id.x].currentForce = float3(0, -9.81*particleMass, 0); //gravity
+    }
 }
 
 [numthreads(100, 1, 1)]
@@ -86,7 +97,28 @@ void FindClosestChunk(uint3 id: SV_DispatchThreadID)
 [numthreads(100, 1, 1)]
 void DetectCollisions(uint3 id: SV_DispatchThreadID)
 {
+    int isColliding = 0;
     
+    int3 pointInSamples = (int3)round(_particles[id.x].position - worldMin);
+    
+    if (any(pointInSamples< 0) || any(pointInSamples >= gridSamples)) //outside grid
+    {
+        isColliding = 0;
+    }
+    else
+    {
+        float sampleThreshold = _samples[pointInSamples.x + (pointInSamples.y * gridSamples.x) + (pointInSamples.z * gridSamples.x * gridSamples.y)];
+        if (sampleThreshold < visibilityThreshold)
+        {
+            isColliding = 0;
+        }
+        else
+        {
+            isColliding = 1;
+        }
+    }
+    
+    _particles[id.x].isColliding = isColliding;
 }
 
 float StdKernal (float distanceSquared)

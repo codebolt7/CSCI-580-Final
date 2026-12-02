@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using NaughtyAttributes;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace HydraulicErosion
 {
@@ -15,6 +16,7 @@ namespace HydraulicErosion
         public Vector3 velocity;
         public Vector3 position;
         public GPUChunk closestChunk;
+        public int isColliding; //0 = false, 1 = true
     }
 
     [System.Serializable]
@@ -62,6 +64,9 @@ namespace HydraulicErosion
         [Header("Fluid Constants")] 
         public float particleMass = 1f;
         public float timestep = 0.007f;
+
+        private Vector3Int minWorldCoord;
+        private int chunkSize;
 
         private ChunkedMarchingCubes chunkedMarchingCubes;
         private ChunkTerrainGeneration chunkTerrainGeneration;
@@ -206,6 +211,9 @@ namespace HydraulicErosion
             shader.SetFloat("radius4", particleRadius * particleRadius * particleRadius * particleRadius);
             shader.SetFloat("radius5", particleRadius * particleRadius * particleRadius * particleRadius * particleRadius);
             
+            shader.SetInts("gridSamples", chunkTerrainGeneration.WorldSize.x + 1, chunkTerrainGeneration.WorldSize.y + 1, chunkTerrainGeneration.WorldSize.z + 1);
+            shader.SetVector("worldMin", new Vector3((chunkedMarchingCubes.gameObject.transform.position.x +(minWorldCoord.x * chunkSize)), (chunkedMarchingCubes.gameObject.transform.position.y +(minWorldCoord.y * chunkSize)), (chunkedMarchingCubes.gameObject.transform.position.z +(minWorldCoord.z * chunkSize))) );
+            shader.SetFloat("visibilityThreshold", chunkedMarchingCubes.VisibilityThreshold);
             shader.SetBuffer(IntegrateKernel, "_particles", _particlesBuffer);
             shader.SetBuffer(ComputeForceKernel, "_particles", _particlesBuffer);
             shader.SetBuffer(findClosestChunkKernel, "_particles", _particlesBuffer);
@@ -216,7 +224,7 @@ namespace HydraulicErosion
         
         private void SetupSamples()
         {
-            int chunkSize = chunkedMarchingCubes.ChunkSize.x;
+            chunkSize = chunkedMarchingCubes.ChunkSize.x;
 
             int worldSizeX = chunkTerrainGeneration.WorldSize.x + 1;
             int worldSizeY = chunkTerrainGeneration.WorldSize.y + 1;
@@ -224,16 +232,16 @@ namespace HydraulicErosion
             
             samples = new float[(worldSizeX) * (worldSizeY) * (worldSizeZ)];
 
-            Vector3Int minCoord = new Vector3Int(int.MaxValue, int.MaxValue, int.MaxValue); //needed to offset for negative coordinates
+            minWorldCoord = new Vector3Int(int.MaxValue, int.MaxValue, int.MaxValue); //needed to offset for negative coordinates
 
             foreach (Vector3Int chunkKey in chunkedMarchingCubes._samples.Keys)
             {
-                minCoord = Vector3Int.Min(minCoord, chunkKey);
+                minWorldCoord = Vector3Int.Min(minWorldCoord, chunkKey);
             }
 
             foreach (KeyValuePair<Vector3Int, float[,,]> samplePair in chunkedMarchingCubes._samples)
             {
-                Vector3Int offset = (samplePair.Key - minCoord) * chunkSize;
+                Vector3Int offset = (samplePair.Key - minWorldCoord) * chunkSize;
 
                 float[,,] chunkSamples = samplePair.Value;
 
