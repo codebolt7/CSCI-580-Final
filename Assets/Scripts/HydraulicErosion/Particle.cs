@@ -52,20 +52,16 @@ namespace HydraulicErosion
             volume = 1.0f;
             sediment = 0.0f;
         }
-
-        // private void FixedUpdate()
-        // {
-        //     UpdateSedimentation();
-        // }
-        // private void FixedUpdate()
-        // {
-        //     if (particleRigidBody == null)
-        //     {
-        //         particleRigidBody = GetComponent<Rigidbody>();
-        //     }
-        //         
-        //     UpdateSedimentation();
-        // }
+        
+        private void FixedUpdate()
+        {
+            if (particleRigidBody == null)
+            {
+                particleRigidBody = GetComponent<Rigidbody>();
+            }
+                
+            UpdateSedimentation();
+        }
 
         private void UpdateSedimentation()
         {
@@ -98,17 +94,6 @@ namespace HydraulicErosion
                     += (humidityRate * Time.deltaTime);
             }
         }
-        // private void FixedUpdate()
-        // {
-        //     if (isOnGround && !hasSediment && particleRigidBody.linearVelocity.magnitude >= erosionSpeed)
-        //     {
-        //         Erode();
-        //     }
-        //     // else if (isOnGround && hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
-        //     // {
-        //     //     Deposit();
-        //     // }
-        // }
 
         public IObjectPool<Particle> ObjectPool { set => objectPool = value; }
 
@@ -132,32 +117,23 @@ namespace HydraulicErosion
             Evaporate();
         }
 
-        /*private void OnCollisionEnter(Collision other)
-        {
-            if (other.gameObject.CompareTag("MarchingCube"))
-            {
-                chunkedMarchingCubes = other.gameObject.GetComponentInParent<ChunkedMarchingCubes>();
-                //add humidity value from particle 
-                chunkedMarchingCubes.MyChunkTerrainGeneration.Humidity[(int)transform.position.x, (int)transform.position.y, (int)transform.position.z] += initialHumidityRelease;
+         private void OnCollisionEnter(Collision other)
+         {
+             if (other.gameObject.CompareTag("MarchingCube"))
+             {
+                 chunkedMarchingCubes = other.gameObject.GetComponentInParent<ChunkedMarchingCubes>();
+                 //add humidity value from particle 
+                 chunkedMarchingCubes.MyChunkTerrainGeneration.Humidity[(int)transform.position.x, (int)transform.position.y, (int)transform.position.z] += initialHumidityRelease;
 
-                isOnGround = true;
-                
-                UpdateSedimentation();
-                if (particleRigidBody.linearVelocity.magnitude >= erosionSpeed && !hasSediment)
-                {
-                    Erode();
-                }
-                else if (hasSediment && (particleRigidBody.linearVelocity.magnitude <= depositSpeed))
-                {
-                    Debug.Log("Depositing due to slow speed");
-                    Deposit();
-                }
-            }
-            else if (other.gameObject.CompareTag("BottomOfWorld"))
-            {
-                Evaporate();
-            }
-        }*/
+                 isOnGround = true;
+                 
+                 UpdateSedimentation();
+             }
+             else if (other.gameObject.CompareTag("BottomOfWorld"))
+             {
+                 Evaporate();
+             }
+         }
 
         private void OnCollisionExit(Collision other)
         {
@@ -192,8 +168,6 @@ namespace HydraulicErosion
             _velocity = new Vector3(0, 0, 0);
             _force = new Vector3(0, 0, 0);
             _skipFixedUpdate = true;
-
-            //objectPool.Release(this);
         }
         
         
@@ -206,33 +180,33 @@ namespace HydraulicErosion
         
         private MeshMaker meshMaker; //assuming only 1 meshmaker exists in scene
 
-        private void FixedUpdate()
-        {
-            if (_skipFixedUpdate) return;
-
-            FindClosestChunk();
-            
-            if (!_isColliding)
-            {
-                _force.y = _accelerationGravity; //in air
-            }
-            else if (_isColliding)
-            {
-                //reset verticle velocity to 0?
-                //find slope of collision surface
-                //use that to adjust force
-            }
-
-            _velocity += _force / 50; //FixedUpdate runs 50 times per second
-
-            Vector3 nextPosition = transform.position += _velocity;
-            Vector3 movementLine = transform.position - nextPosition;
-            
-            //TODO: check if it is going to collide before moving it all the way, thus stopping it at the surface
-            transform.position += _velocity;
-
-            CheckTriangleCollisions();
-        }
+        // private void FixedUpdate()
+        // {
+        //     if (_skipFixedUpdate) return;
+        //
+        //     FindClosestChunk();
+        //     
+        //     if (!_isColliding)
+        //     {
+        //         _force.y = _accelerationGravity; //in air
+        //     }
+        //     else if (_isColliding)
+        //     {
+        //         //reset verticle velocity to 0?
+        //         //find slope of collision surface
+        //         //use that to adjust force
+        //     }
+        //
+        //     _velocity += _force / 50; //FixedUpdate runs 50 times per second
+        //
+        //     Vector3 nextPosition = transform.position += _velocity;
+        //     Vector3 movementLine = transform.position - nextPosition;
+        //     
+        //     //TODO: check if it is going to collide before moving it all the way, thus stopping it at the surface
+        //     transform.position += _velocity;
+        //
+        //     CheckTriangleCollisions();
+        // }
 
         private void FindClosestChunk()
         {
