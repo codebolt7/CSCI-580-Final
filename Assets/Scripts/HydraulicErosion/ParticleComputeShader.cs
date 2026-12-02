@@ -195,6 +195,8 @@ namespace HydraulicErosion
 
         private void EmptyErosionBuffer()
         {
+            //TODO: account for the remaining sediment in a particle
+            
             if (isEmptyingErosionBuffer) return;
             isEmptyingErosionBuffer = true;
             
@@ -229,6 +231,9 @@ namespace HydraulicErosion
                     isEmptyingErosionBuffer = false;
                 });
             });
+            
+            SetupSamples();
+            _samplesBuffer.SetData(samples); //TODO: make this chunk based for improved performance
         }
 
         private void SpawnParticlesInBox()
