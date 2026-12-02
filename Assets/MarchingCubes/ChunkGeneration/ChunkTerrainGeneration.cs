@@ -27,9 +27,10 @@ public class ChunkTerrainGeneration : MonoBehaviour
 
     void Start()
     {
-        
         humidityValues = new float[(WorldSize.x + 1) * (WorldSize.y + 1) * (WorldSize.z + 1)];
         GenerateAndLoadTerrain();
+
+        UIManager.Instance.OnRegenerate += GenerateAndLoadTerrain;
     }
     
     [Button]
