@@ -41,7 +41,7 @@ public class UIManager : MonoBehaviour
         regenButton.onClick.AddListener(() =>
             {
                 if (_dirty) OnRegenerate?.Invoke();
-                _dirty = false;
+                //_dirty = false;
             }
         );
 
