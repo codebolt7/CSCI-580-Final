@@ -111,8 +111,25 @@ namespace HydraulicErosion
         public int nextBufferSlot;
         
         private float spawnParticlesRemainder;
-        
-        
+
+        private void Start()
+        {
+            GetVariablesFromRainSpawner();
+            StartComputeShader();
+        }
+
+        private void GetVariablesFromRainSpawner()
+        {
+            RainSpawning rainSpawner = GetComponent<RainSpawning>();
+            maxParticles = rainSpawner.maxRainParticles;
+            //particle lifetime?
+            particlesPerUpdate = (int)rainSpawner.rainParticlesPerUpdate;
+            maxParticleDistanceFromSpawner = rainSpawner.maxParticleDistanceFromSpawner;
+            rainXVelocity = rainSpawner.rainXVelocity;
+            rainZVelocity = rainSpawner.rainZVelocity;
+            rainXVelocityVariation = rainSpawner.rainXVelocityVariation;
+            rainZVelocityVariation = rainSpawner.rainZVelocityVariation;
+        }
 
         [Button]
         private void StartComputeShader()
@@ -269,6 +286,8 @@ namespace HydraulicErosion
                     sediment = 0.0f
                 };
             }
+            
+            //TODO: deposit sediment from particles getting removed
             
             //buffer wraps so it can be continously used
             int bufferCountBeforeWrap = Mathf.Min(particlesPerUpdate, maxParticles - nextBufferSlot);
