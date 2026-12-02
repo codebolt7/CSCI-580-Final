@@ -3,6 +3,12 @@
 #pragma kernel FindClosestChunk
 #pragma kernel DetectCollisions
 
+struct ErosionEvent
+{
+    float3 position;
+    float change;
+};
+
 struct Chunk
 {
     float3 position;
@@ -16,12 +22,15 @@ struct Particle
     Chunk closestChunk;
     int isColliding; //0 = false, 1= true
     float3 touchingTriangleNormal;
+    float volume;
+    float sediment;
 };
 
 RWStructuredBuffer<Particle> _particles;
 RWStructuredBuffer<Chunk> _chunks;
 RWStructuredBuffer<float> _samples;
 RWStructuredBuffer<int> _triangleTable;
+AppendStructuredBuffer<ErosionEvent> _erosionEvents;
 
 float particleMass;
 
@@ -54,6 +63,10 @@ static const int2 edges[12] =
     int2(1, 5), int2(3, 7), int2(2, 6),
 };
 
+
+static const float depositionSpeedMultiplier = 0.1f;
+static const float depositionStrength = 0.1f;
+static const float erosionThreshold = 0.05f; //needs to be more than this for erosion
 #define FLT_MAX 3.402823466e+38
 
 //calculation in this method created with assistance of Claude
@@ -246,8 +259,9 @@ void FindClosestChunk(uint3 id: SV_DispatchThreadID)
 void DetectCollisions(uint3 id: SV_DispatchThreadID)
 {
     //TODO: improve so fast moving triangle can't clip through
-    
-    float3 particlePosition = _particles[id.x].position;
+
+    Particle currentParticle = _particles[id.x];
+    float3 particlePosition = currentParticle.position;
     int3 particleCube = (int3)floor(particlePosition - worldMin);
     float closestDistance = 1e30;
     float3 closestSurfacePoint = particlePosition;
@@ -274,16 +288,40 @@ void DetectCollisions(uint3 id: SV_DispatchThreadID)
 
     if (closestDistance < radius)
     {
-        float3 velocity = _particles[id.x].velocity;
+        float3 velocity = currentParticle.velocity;
         float velocityIntoSurface = dot(velocity, closestTriangleNormal);
 
         if (velocityIntoSurface < 0) //prevents velocity from carrying particle through surface
             velocity -= velocityIntoSurface * closestTriangleNormal;
 
-        _particles[id.x].position = closestSurfacePoint + closestTriangleNormal * radius;
-        _particles[id.x].velocity = velocity;
-        _particles[id.x].isColliding = 1;
-        _particles[id.x].touchingTriangleNormal = closestTriangleNormal;
+        currentParticle.position = closestSurfacePoint + closestTriangleNormal * radius;
+        currentParticle.velocity = velocity;
+        currentParticle.isColliding = 1;
+        currentParticle.touchingTriangleNormal = closestTriangleNormal;
+
+        //erosion
+        float sedimentEquilibrium = currentParticle.volume * (dot(currentParticle.velocity, currentParticle.velocity) * depositionSpeedMultiplier);
+
+        if (sedimentEquilibrium < 0.0)
+        {
+            sedimentEquilibrium = 0.0f;
+        }
+        
+        float capacityDifference = sedimentEquilibrium - currentParticle.sediment;
+
+        float sedimentChange = depositionStrength * capacityDifference;
+        currentParticle.sediment += sedimentChange;
+
+        if (sedimentChange > 0 + erosionThreshold || sedimentChange < 0 - erosionThreshold)
+        {
+            ErosionEvent newErosionEvent;
+            newErosionEvent.position = closestSurfacePoint;
+            newErosionEvent.change = sedimentChange;
+            
+            _erosionEvents.Append(newErosionEvent);
+        }
+
+        _particles[id.x] = currentParticle;
     }
     else
     {

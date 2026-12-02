@@ -4,7 +4,9 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using NaughtyAttributes;
 using NUnit.Framework;
+using Unity.Collections;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
 namespace HydraulicErosion
@@ -18,7 +20,9 @@ namespace HydraulicErosion
         public Vector3 position;
         public GPUChunk closestChunk;
         public int isColliding; //0 = false, 1 = true
-        Vector3 touchingTriangleNormal;
+        public Vector3 touchingTriangleNormal;
+        public float volume;
+        public float sediment;
     }
 
     [System.Serializable]
@@ -27,6 +31,12 @@ namespace HydraulicErosion
     {
         public Vector3 position;
     }
+    
+    public struct ErosionEvent
+    {
+        public Vector3 position;
+        public float change;
+    };
     
     public class ParticleComputeShader : MonoBehaviour
     {
@@ -46,6 +56,7 @@ namespace HydraulicErosion
         public ComputeShader shader;
         public WaterParticle[] particles;
         public GPUChunk[] chunks;
+        public ErosionEvent[] erosionEvents;
         public float[] samples;
         public int[] triangleTable;
 
@@ -55,16 +66,25 @@ namespace HydraulicErosion
         private ComputeBuffer _samplesBuffer;
         private ComputeBuffer _TriangleTableBuffer;
         
+        private ComputeBuffer[] _ErosionEventsBuffers = new ComputeBuffer[2]; //swaps between them to avoid loss
+        private ComputeBuffer _countBuffer;
+        
         private int IntegrateKernel;
         private int ComputeForceKernel;
         private int findClosestChunkKernel;
         private int DetectCollisionsKernel;
+        
+        private const int ErosionEventStride = 16;
+        private int activeErosionBuffer = 0;
+        private bool isEmptyingErosionBuffer = false;
+        private int maxErosionEvents;
 
         private static readonly int SizeProperty = Shader.PropertyToID("_size");
         private static readonly int ParticlesBufferProperty = Shader.PropertyToID("_particlesBuffer");
         private static readonly int ChunksBufferProperty = Shader.PropertyToID("_chunksBuffer");
         private static readonly int SamplesBufferProperty = Shader.PropertyToID("_samplesBuffer");
         private static readonly int TriangleTableBufferProperty = Shader.PropertyToID("_triangleTableBuffer");
+        private static readonly int ErosionEventBufferProperty = Shader.PropertyToID("_erosionEventsBuffer");
         
         [Header("Fluid Constants")] 
         public float particleMass = 1f;
@@ -127,6 +147,14 @@ namespace HydraulicErosion
             _samplesBuffer.SetData(samples);
             _TriangleTableBuffer.SetData(triangleTable);
             
+            maxErosionEvents = totalParticles * 8;
+            for (int i = 0; i < 2; i++)
+            {
+                _ErosionEventsBuffers[i] = new ComputeBuffer(maxErosionEvents, ErosionEventStride, ComputeBufferType.Append);
+                _ErosionEventsBuffers[i].SetCounterValue(0);
+            }
+            _countBuffer = new ComputeBuffer(1, sizeof(int), ComputeBufferType.IndirectArguments);
+            
             SetupComputeBuffer();
 
             shaderHasStarted = true;
@@ -161,6 +189,46 @@ namespace HydraulicErosion
             shader.Dispatch(findClosestChunkKernel, totalParticles / 100, 1, 1);
             shader.Dispatch(ComputeForceKernel, totalParticles / 100, 1, 1);
             shader.Dispatch(IntegrateKernel, totalParticles / 100, 1, 1); //number of particles in simulation needs to be divisible by 100
+
+            EmptyErosionBuffer();
+        }
+
+        private void EmptyErosionBuffer()
+        {
+            if (isEmptyingErosionBuffer) return;
+            isEmptyingErosionBuffer = true;
+            
+            ComputeBuffer emptiedBuffer = _ErosionEventsBuffers[activeErosionBuffer];
+            activeErosionBuffer = 1 - activeErosionBuffer;
+            _ErosionEventsBuffers[activeErosionBuffer].SetCounterValue(0);
+            shader.SetBuffer(DetectCollisionsKernel, "_erosionEvents", _ErosionEventsBuffers[activeErosionBuffer]);
+            
+            ComputeBuffer.CopyCount(emptiedBuffer, _countBuffer, 0);
+            AsyncGPUReadback.Request(_countBuffer, sizeof(int), 0, countRequest =>
+            {
+                int count = countRequest.hasError ? 0 : countRequest.GetData<int>()[0];
+                count = Mathf.Min(count, maxErosionEvents);
+
+                if (count == 0)
+                {
+                    isEmptyingErosionBuffer = false;
+                    return;
+                }
+
+                AsyncGPUReadback.Request(emptiedBuffer, count * ErosionEventStride, 0, eventsRequest =>
+                {
+                    if (!eventsRequest.hasError)
+                    {
+                        NativeArray<ErosionEvent> events = eventsRequest.GetData<ErosionEvent>();
+                        for (int i = 0; i < events.Length; i++)
+                        {
+                            chunkedMarchingCubes.AddToCube(events[i].position, -events[i].change);
+                        }
+                    }
+
+                    isEmptyingErosionBuffer = false;
+                });
+            });
         }
 
         private void SpawnParticlesInBox()
@@ -179,7 +247,9 @@ namespace HydraulicErosion
                         
                         WaterParticle p = new WaterParticle
                         {
-                            position = spawnPos
+                            position = spawnPos,
+                            volume = 1.0f,
+                            sediment = 0.0f
                         };
                         
                         _particles.Add(p);
@@ -229,6 +299,7 @@ namespace HydraulicErosion
             shader.SetBuffer(DetectCollisionsKernel, "_particles", _particlesBuffer);
             shader.SetBuffer(DetectCollisionsKernel, "_samples", _samplesBuffer);
             shader.SetBuffer(DetectCollisionsKernel, "_triangleTable", _TriangleTableBuffer);
+            shader.SetBuffer(DetectCollisionsKernel, "_erosionEvents", _ErosionEventsBuffers[activeErosionBuffer]);
         }
         
         private void SetupSamples()

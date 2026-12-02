@@ -363,9 +363,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HydraulicErosion.ParticleComputeShader
   ShowSpheres: 1
   numToSpawn: {x: 10, y: 10, z: 10}
-  particleRadius: 0.1
+  particleRadius: 1
   particleMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
-  particleRenderSize: 1
+  particleRenderSize: 0.1
   material: {fileID: 2100000, guid: 29e13f2d8c22e6c41b271a705c6529f9, type: 2}
   shader: {fileID: 7200000, guid: 0c866ac6e82d6044c9df22275c2ebbdd, type: 3}
   particles: []
