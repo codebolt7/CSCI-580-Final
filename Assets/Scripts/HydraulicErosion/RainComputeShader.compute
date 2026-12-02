@@ -15,7 +15,7 @@ struct Particle
     float3 position;
     Chunk closestChunk;
     int isColliding; //0 = false, 1= true
-    float touchingSlope;
+    float3 touchingTriangleNormal;
 };
 
 RWStructuredBuffer<Particle> _particles;
@@ -74,7 +74,7 @@ float3 GetClosestPointOnTriangle(float3 inputPoint, float3 vert1, float3 vert2, 
     float distanceAlongEdge1FromVert2 = dot(edge1, distanceToVert2);
     float distanceAlongEdge2FromVert2 = dot(edge2, distanceToVert2);
 
-    if (distanceAlongEdge1FromVert2 >= 0 && distanceAlongEdge2FromVert2 <= distanceAlongEdge1FromVert2) return vert1;
+    if (distanceAlongEdge1FromVert2 >= 0 && distanceAlongEdge2FromVert2 <= distanceAlongEdge1FromVert2) return vert2;
 
     //checking edge1
     float edge1Weight = distanceAlongEdge1FromVert1 * distanceAlongEdge2FromVert2 - distanceAlongEdge1FromVert2 * distanceAlongEdge2FromVert1;
@@ -90,7 +90,7 @@ float3 GetClosestPointOnTriangle(float3 inputPoint, float3 vert1, float3 vert2, 
     float distanceAlongEdge1FromVert3 = dot(edge1, distanceToVert3);
     float distanceAlongEdge2FromVert3 = dot(edge2, distanceToVert3);
 
-    if (distanceAlongEdge2FromVert3 >= 0 && distanceAlongEdge1FromVert3 <= distanceAlongEdge2FromVert3) return vert1;
+    if (distanceAlongEdge2FromVert3 >= 0 && distanceAlongEdge1FromVert3 <= distanceAlongEdge2FromVert3) return vert3;
 
     //checking edge2
     float edge2Weight = distanceAlongEdge1FromVert3 * distanceAlongEdge2FromVert1 - distanceAlongEdge1FromVert1 * distanceAlongEdge2FromVert3;
@@ -195,15 +195,20 @@ void Integrate (uint3 id: SV_DispatchThreadID)
 [numthreads(100, 1, 1)]
 void ComputeForces (uint3 id: SV_DispatchThreadID)
 {
-    if (_particles[id.x].isColliding == 1) //temporary
+    float3 gravityForce = float3(0, -9.81*particleMass, 0);
+    float3 totalForce = gravityForce;
+    
+    if (_particles[id.x].isColliding == 1) 
     {
-        _particles[id.x].currentForce = float3(0,0,0);
-        _particles[id.x].velocity = float3(0,0,0);
+        float3 surfaceNormal = _particles[id.x].touchingTriangleNormal;
+        
+        float gravityIntoSurface = dot(gravityForce, surfaceNormal);
+        float3 gravityAlongSurface = gravityForce - gravityIntoSurface * surfaceNormal;
+
+        totalForce = gravityAlongSurface;
     }
-    else
-    {
-        _particles[id.x].currentForce = float3(0, -9.81*particleMass, 0); //gravity
-    }
+    
+    _particles[id.x].currentForce = totalForce;
 }
 
 [numthreads(100, 1, 1)]
@@ -240,6 +245,8 @@ void FindClosestChunk(uint3 id: SV_DispatchThreadID)
 [numthreads(100, 1, 1)]
 void DetectCollisions(uint3 id: SV_DispatchThreadID)
 {
+    //TODO: improve so fast moving triangle can't clip through
+    
     float3 particlePosition = _particles[id.x].position;
     int3 particleCube = (int3)floor(particlePosition - worldMin);
     float closestDistance = 1e30;
@@ -267,7 +274,16 @@ void DetectCollisions(uint3 id: SV_DispatchThreadID)
 
     if (closestDistance < radius)
     {
+        float3 velocity = _particles[id.x].velocity;
+        float velocityIntoSurface = dot(velocity, closestTriangleNormal);
+
+        if (velocityIntoSurface < 0) //prevents velocity from carrying particle through surface
+            velocity -= velocityIntoSurface * closestTriangleNormal;
+
+        _particles[id.x].position = closestSurfacePoint + closestTriangleNormal * radius;
+        _particles[id.x].velocity = velocity;
         _particles[id.x].isColliding = 1;
+        _particles[id.x].touchingTriangleNormal = closestTriangleNormal;
     }
     else
     {

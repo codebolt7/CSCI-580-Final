@@ -18,7 +18,7 @@ namespace HydraulicErosion
         public Vector3 position;
         public GPUChunk closestChunk;
         public int isColliding; //0 = false, 1 = true
-        private float touchingSlope;
+        Vector3 touchingTriangleNormal;
     }
 
     [System.Serializable]
