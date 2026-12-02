@@ -21,7 +21,7 @@ public class ChunkedMarchingCubes : MonoBehaviour
     
     // Arrays
     public Dictionary<Vector3Int, Chunk> _chunks = new();
-    private Dictionary<Vector3Int, float[,,]> _samples = new();
+    public Dictionary<Vector3Int, float[,,]> _samples = new();
     private HashSet<Vector3Int> _queuedToChange = new();
 
     private const float MAX_CUBE_DIST = 1.73205080757f;

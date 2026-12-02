@@ -1,6 +1,7 @@
 #pragma kernel Integrate //use force to move
 #pragma kernel ComputeForces
 #pragma kernel FindClosestChunk
+#pragma kernel DetectCollisions
 
 struct Chunk
 {
@@ -17,6 +18,7 @@ struct Particle
 
 RWStructuredBuffer<Particle> _particles;
 RWStructuredBuffer<Chunk> _chunks;
+RWStructuredBuffer<Chunk> _samples;
 
 float particleMass;
 
@@ -79,6 +81,12 @@ void FindClosestChunk(uint3 id: SV_DispatchThreadID)
     {
         _particles[id.x].closestChunk = tempClosestChunk;
     }
+}
+
+[numthreads(100, 1, 1)]
+void DetectCollisions(uint3 id: SV_DispatchThreadID)
+{
+    
 }
 
 float StdKernal (float distanceSquared)

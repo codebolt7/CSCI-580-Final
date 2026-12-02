@@ -42,21 +42,29 @@ namespace HydraulicErosion
         public ComputeShader shader;
         public WaterParticle[] particles;
         public GPUChunk[] chunks;
+        public float[] samples;
 
         private ComputeBuffer _argsBuffer;
         private ComputeBuffer _particlesBuffer;
         private ComputeBuffer _chunksBuffer;
+        private ComputeBuffer _samplesBuffer;
         
-        private int IntegrateKernal;
-        private int ComputeForceKernal;
-        private int findClosestChunkKernal;
+        private int IntegrateKernel;
+        private int ComputeForceKernel;
+        private int findClosestChunkKernel;
+        private int DetectCollisionsKernel;
 
         private static readonly int SizeProperty = Shader.PropertyToID("_size");
         private static readonly int ParticlesBufferProperty = Shader.PropertyToID("_particlesBuffer");
         private static readonly int ChunksBufferProperty = Shader.PropertyToID("_chunksBuffer");
+        private static readonly int SamplesBufferProperty = Shader.PropertyToID("_samplesBuffer");
+        
+        [Header("Fluid Constants")] 
+        public float particleMass = 1f;
+        public float timestep = 0.007f;
 
         private ChunkedMarchingCubes chunkedMarchingCubes;
-
+        private ChunkTerrainGeneration chunkTerrainGeneration;
         private bool shaderHasStarted = false;
         
         private int totalParticles
@@ -87,6 +95,7 @@ namespace HydraulicErosion
             SpawnParticlesInBox();
 
             chunkedMarchingCubes = FindAnyObjectByType<ChunkedMarchingCubes>(); //assume only 1 in scene
+            chunkTerrainGeneration = FindAnyObjectByType<ChunkTerrainGeneration>();
 
             Chunk[] chunkObjects = chunkedMarchingCubes._chunks.Values.ToArray();
             chunks = new GPUChunk[chunkObjects.Length];
@@ -96,21 +105,20 @@ namespace HydraulicErosion
                 chunks[i].position = chunkObjects[i].gameObject.transform.position;
             }
 
+            SetupSamples();
+
             _particlesBuffer = new ComputeBuffer(totalParticles, particleStride);
             _chunksBuffer = new ComputeBuffer(chunkObjects.Length, Marshal.SizeOf<GPUChunk>());
+            _samplesBuffer = new ComputeBuffer(samples.Length, sizeof(float));
             _particlesBuffer.SetData(particles);
             _chunksBuffer.SetData(chunks);
+            _samplesBuffer.SetData(samples);
             
             SetupComputeBuffer();
 
             shaderHasStarted = true;
         }
         
-        void Awake()
-        {
-           
-        }
-
         private void Update()
         {
             if (!shaderHasStarted) return;
@@ -136,9 +144,10 @@ namespace HydraulicErosion
             if (!shaderHasStarted) return; 
             
             shader.SetFloat("timestep", timestep);
-            shader.Dispatch(findClosestChunkKernal, totalParticles / 100, 1, 1);
-            shader.Dispatch(ComputeForceKernal, totalParticles / 100, 1, 1);
-            shader.Dispatch(IntegrateKernal, totalParticles / 100, 1, 1); //number of particles in simulation needs to be divisible by 100
+            shader.Dispatch(DetectCollisionsKernel, totalParticles / 100, 1, 1);
+            shader.Dispatch(findClosestChunkKernel, totalParticles / 100, 1, 1);
+            shader.Dispatch(ComputeForceKernel, totalParticles / 100, 1, 1);
+            shader.Dispatch(IntegrateKernel, totalParticles / 100, 1, 1); //number of particles in simulation needs to be divisible by 100
         }
 
         private void SpawnParticlesInBox()
@@ -177,15 +186,12 @@ namespace HydraulicErosion
             }
         }
 
-        [Header("Fluid Constants")] 
-        public float particleMass = 1f;
-        public float timestep = 0.007f;
-
         private void SetupComputeBuffer()
         {
-            IntegrateKernal = shader.FindKernel("Integrate");
-            ComputeForceKernal = shader.FindKernel("ComputeForces");
-            findClosestChunkKernal = shader.FindKernel("FindClosestChunk");
+            IntegrateKernel = shader.FindKernel("Integrate");
+            ComputeForceKernel = shader.FindKernel("ComputeForces");
+            findClosestChunkKernel = shader.FindKernel("FindClosestChunk");
+            DetectCollisionsKernel = shader.FindKernel("DetectCollisions");
             
             shader.SetFloat("chunkSize", chunkedMarchingCubes.ChunkSize.x); //assuming size is cube
             shader.SetInt("chunkLength", chunks.Length);
@@ -200,10 +206,51 @@ namespace HydraulicErosion
             shader.SetFloat("radius4", particleRadius * particleRadius * particleRadius * particleRadius);
             shader.SetFloat("radius5", particleRadius * particleRadius * particleRadius * particleRadius * particleRadius);
             
-            shader.SetBuffer(IntegrateKernal, "_particles", _particlesBuffer);
-            shader.SetBuffer(ComputeForceKernal, "_particles", _particlesBuffer);
-            shader.SetBuffer(findClosestChunkKernal, "_particles", _particlesBuffer);
-            shader.SetBuffer(findClosestChunkKernal, "_chunks", _chunksBuffer);
+            shader.SetBuffer(IntegrateKernel, "_particles", _particlesBuffer);
+            shader.SetBuffer(ComputeForceKernel, "_particles", _particlesBuffer);
+            shader.SetBuffer(findClosestChunkKernel, "_particles", _particlesBuffer);
+            shader.SetBuffer(findClosestChunkKernel, "_chunks", _chunksBuffer);
+            shader.SetBuffer(DetectCollisionsKernel, "_particles", _particlesBuffer);
+            shader.SetBuffer(DetectCollisionsKernel, "_samples", _samplesBuffer);
         }
+        
+        private void SetupSamples()
+        {
+            int chunkSize = chunkedMarchingCubes.ChunkSize.x;
+
+            int worldSizeX = chunkTerrainGeneration.WorldSize.x + 1;
+            int worldSizeY = chunkTerrainGeneration.WorldSize.y + 1;
+            int worldSizeZ = chunkTerrainGeneration.WorldSize.z + 1;
+            
+            samples = new float[(worldSizeX) * (worldSizeY) * (worldSizeZ)];
+
+            Vector3Int minCoord = new Vector3Int(int.MaxValue, int.MaxValue, int.MaxValue); //needed to offset for negative coordinates
+
+            foreach (Vector3Int chunkKey in chunkedMarchingCubes._samples.Keys)
+            {
+                minCoord = Vector3Int.Min(minCoord, chunkKey);
+            }
+
+            foreach (KeyValuePair<Vector3Int, float[,,]> samplePair in chunkedMarchingCubes._samples)
+            {
+                Vector3Int offset = (samplePair.Key - minCoord) * chunkSize;
+
+                float[,,] chunkSamples = samplePair.Value;
+
+                for (int x = 0; x < chunkSize; x++)
+                {
+                    for (int y = 0; y < chunkSize; y++)
+                    {
+                        for (int z = 0; z < chunkSize; z++)
+                        {
+                            samples[
+                                (offset.x + x) + ((offset.y + y) * worldSizeX) +
+                                ((offset.z + z) * worldSizeX * worldSizeY)] = chunkSamples[x, y, z]; //multiplying by worldSize accounts for wrapping
+                        }
+                    }
+                }
+            }
+        }
+        
     }
 }
