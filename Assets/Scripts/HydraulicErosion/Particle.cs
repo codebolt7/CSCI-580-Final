@@ -43,14 +43,22 @@ namespace HydraulicErosion
 
         private void FixedUpdate()
         {
+            if (particleRigidBody == null)
+            {
+                particleRigidBody = GetComponent<Rigidbody>();
+            }
+                
             UpdateSedimentation();
         }
 
         private void UpdateSedimentation()
         {
             if (chunkedMarchingCubes == null || !isOnGround) return;
-            
-            sedimentEquilibrium = volume * (particleRigidBody.linearVelocity.sqrMagnitude * depositionSpeedMultiplier);
+
+            if (particleRigidBody != null)
+            {
+                sedimentEquilibrium = volume * (particleRigidBody.linearVelocity.sqrMagnitude * depositionSpeedMultiplier);
+            }
 
             if (sedimentEquilibrium < 0.0)
             {
