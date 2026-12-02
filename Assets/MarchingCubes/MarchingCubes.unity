@@ -363,7 +363,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HydraulicErosion.ParticleComputeShader
   ShowSpheres: 1
   numToSpawn: {x: 10, y: 10, z: 10}
-  particleRadius: 0.5
+  particleRadius: 0.1
   particleMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
   particleRenderSize: 1
   material: {fileID: 2100000, guid: 29e13f2d8c22e6c41b271a705c6529f9, type: 2}
@@ -371,6 +371,7 @@ MonoBehaviour:
   particles: []
   chunks: []
   samples: []
+  triangleTable: 
   particleMass: 1
   timestep: 0.007
 --- !u!1 &739658153
@@ -774,7 +775,7 @@ MonoBehaviour:
   heightMultiplier: 30
   _marchingCubes: {fileID: 1927090019}
   isUsingMyShader: 1
-  terrainMaterial: {fileID: 0}
+  terrainMaterial: {fileID: 2100000, guid: 55be332737b81e34b96495659e9b472d, type: 2}
 --- !u!4 &1927090021
 Transform:
   m_ObjectHideFlags: 0
