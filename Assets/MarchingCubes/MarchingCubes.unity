@@ -131,6 +131,10 @@ PrefabInstance:
       propertyPath: meshMat
       value: 
       objectReference: {fileID: 2100000, guid: 55be332737b81e34b96495659e9b472d, type: 2}
+    - target: {fileID: 2471948359052656504, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: useSeed
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3577362591675355978, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
       propertyPath: m_Name
       value: Cloud Volume
