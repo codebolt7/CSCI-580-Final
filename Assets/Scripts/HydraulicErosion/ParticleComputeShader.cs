@@ -228,6 +228,7 @@ namespace HydraulicErosion
             shader.SetBuffer(findClosestChunkKernel, "_chunks", _chunksBuffer);
             shader.SetBuffer(DetectCollisionsKernel, "_particles", _particlesBuffer);
             shader.SetBuffer(DetectCollisionsKernel, "_samples", _samplesBuffer);
+            shader.SetBuffer(DetectCollisionsKernel, "_triangleTable", _TriangleTableBuffer);
         }
         
         private void SetupSamples()

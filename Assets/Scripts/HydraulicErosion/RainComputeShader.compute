@@ -54,8 +54,6 @@ static const int2 edges[12] =
     int2(1, 5), int2(3, 7), int2(2, 6),
 };
 
-
-
 #define FLT_MAX 3.402823466e+38
 
 //calculation in this method created with assistance of Claude
@@ -122,6 +120,70 @@ float3 GetClosestPointOnTriangle(float3 inputPoint, float3 vert1, float3 vert2, 
     return vert1 + edge1 * weight2 + edge2 * weight3;
 }
 
+float3 GetEdgePoint(int edge, float cornerValue[8], float3 cornerPosition[8])
+{
+    int2 edgeEnds = edges[edge];
+
+    float3 pointA = cornerPosition[edgeEnds.x];
+    float3 pointB = cornerPosition[edgeEnds.y];
+
+    float valueA = cornerValue[edgeEnds.x];
+    float valueB = cornerValue[edgeEnds.y];
+
+    float t = (valueA + valueB) / 2;
+    if (valueA < valueB)
+    {
+        t = 1.0 - t;
+    }
+
+    t = saturate(t);
+    return lerp(pointA, pointB, t);
+}
+
+float SampleAt(int3 samplePoint)
+{
+    samplePoint = clamp(samplePoint, 0, gridSamples - 1);
+    return _samples[samplePoint.x + samplePoint.y * gridSamples.x + samplePoint.z * gridSamples.x * gridSamples.y];
+}
+
+void CheckCubeTriangles(int3 cubeMinCorner, float3 particlePosition, inout float closestDistance, inout float3 closestSurfacePoint, inout float3 closestTriangleNormal)
+{
+    float cornerValue[8];
+    float3 cornerPosition[8];
+    int triangulationIndex = 0;
+
+    for (int corner = 0; corner < 8; corner++)
+    {
+        int3 samplePoint = cubeMinCorner + cornerOffset[corner];
+        cornerValue[corner] = SampleAt(samplePoint);
+
+        cornerPosition[corner] = worldMin + (float3)samplePoint;
+
+        if (cornerValue[corner] >= visibilityThreshold)
+            triangulationIndex += 1 << corner;
+    }
+
+    for (int i = 0; i < 15; i += 3)
+    {
+        int firstEdge = _triangleTable[triangulationIndex * 16 + i];
+        if (firstEdge < 0) break;
+
+        float3 vert1 = GetEdgePoint(firstEdge, cornerValue, cornerPosition);
+        float3 vert2 = GetEdgePoint(_triangleTable[triangulationIndex * 16 + i + 1], cornerValue, cornerPosition);
+        float3 vert3 = GetEdgePoint(_triangleTable[triangulationIndex * 16 + i + 2], cornerValue, cornerPosition);
+
+        float3 pointOnTriangle = GetClosestPointOnTriangle(particlePosition, vert1, vert2, vert3);
+        float distanceToTriangle = length(particlePosition - pointOnTriangle);
+
+        if (distanceToTriangle < closestDistance)
+        {
+            closestDistance = distanceToTriangle;
+            closestSurfacePoint = pointOnTriangle;
+            closestTriangleNormal = normalize(cross(vert2 - vert1, vert3 - vert1));
+        }
+    }
+}
+
 [numthreads(100, 1, 1)]
 void Integrate (uint3 id: SV_DispatchThreadID)
 {
@@ -178,37 +240,37 @@ void FindClosestChunk(uint3 id: SV_DispatchThreadID)
 [numthreads(100, 1, 1)]
 void DetectCollisions(uint3 id: SV_DispatchThreadID)
 {
-    //TODO: optimize to be chunk based
-    
-    int isColliding = 0;
-    
-    int3 pointInSamples = (int3)round(_particles[id.x].position - worldMin);
-    
-    if (any(pointInSamples< 0) || any(pointInSamples >= gridSamples)) //outside grid
+    float3 particlePosition = _particles[id.x].position;
+    int3 particleCube = (int3)floor(particlePosition - worldMin);
+    float closestDistance = 1e30;
+    float3 closestSurfacePoint = particlePosition;
+    float3 closestTriangleNormal = float3(0, 1, 0);
+
+    int3 minCube = (int3)floor(particlePosition - radius - worldMin); //the particle never touches a cube farther than min or max
+    int3 maxCube = (int3)floor(particlePosition + radius - worldMin);
+
+    for (int x = minCube.x; x <= maxCube.x; x++)
     {
-        isColliding = 0;
+        for (int y = minCube.y; y <= maxCube.y; y++)
+        {
+            for (int z = minCube.z; z <= maxCube.z; z++)
+            {
+                int3 cube = int3(x, y, z);
+
+                if (any(cube < 0) || any(cube >= gridSamples - 1)) continue;
+
+                CheckCubeTriangles(cube, particlePosition,
+                       closestDistance, closestSurfacePoint, closestTriangleNormal);
+            }
+        }
+    }
+
+    if (closestDistance < radius)
+    {
+        _particles[id.x].isColliding = 1;
     }
     else
     {
-        float sampleThreshold = _samples[pointInSamples.x + (pointInSamples.y * gridSamples.x) + (pointInSamples.z * gridSamples.x * gridSamples.y)];
-        if (sampleThreshold < visibilityThreshold)
-        {
-            isColliding = 0;
-        }
-        else
-        {
-            isColliding = 1;
-        }
+        _particles[id.x].isColliding = 0;
     }
-    
-    _particles[id.x].isColliding = isColliding;
-
-    //triangleBuilding
-    
-}
-
-float StdKernal (float distanceSquared)
-{
-    float x = 1.0f - distanceSquared / radius2;
-    return 315.f/ (64.f * pi * radius) * x * x * x;
 }
