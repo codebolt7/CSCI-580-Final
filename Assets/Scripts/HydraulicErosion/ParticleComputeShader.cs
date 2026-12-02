@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using NaughtyAttributes;
+using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -17,6 +18,7 @@ namespace HydraulicErosion
         public Vector3 position;
         public GPUChunk closestChunk;
         public int isColliding; //0 = false, 1 = true
+        private float touchingSlope;
     }
 
     [System.Serializable]
@@ -45,11 +47,13 @@ namespace HydraulicErosion
         public WaterParticle[] particles;
         public GPUChunk[] chunks;
         public float[] samples;
+        public int[] triangleTable;
 
         private ComputeBuffer _argsBuffer;
         private ComputeBuffer _particlesBuffer;
         private ComputeBuffer _chunksBuffer;
         private ComputeBuffer _samplesBuffer;
+        private ComputeBuffer _TriangleTableBuffer;
         
         private int IntegrateKernel;
         private int ComputeForceKernel;
@@ -60,6 +64,7 @@ namespace HydraulicErosion
         private static readonly int ParticlesBufferProperty = Shader.PropertyToID("_particlesBuffer");
         private static readonly int ChunksBufferProperty = Shader.PropertyToID("_chunksBuffer");
         private static readonly int SamplesBufferProperty = Shader.PropertyToID("_samplesBuffer");
+        private static readonly int TriangleTableBufferProperty = Shader.PropertyToID("_triangleTableBuffer");
         
         [Header("Fluid Constants")] 
         public float particleMass = 1f;
@@ -111,19 +116,22 @@ namespace HydraulicErosion
             }
 
             SetupSamples();
+            SetupTriangleTable();
 
             _particlesBuffer = new ComputeBuffer(totalParticles, particleStride);
             _chunksBuffer = new ComputeBuffer(chunkObjects.Length, Marshal.SizeOf<GPUChunk>());
             _samplesBuffer = new ComputeBuffer(samples.Length, sizeof(float));
+            _TriangleTableBuffer = new ComputeBuffer(triangleTable.Length, sizeof(int));
             _particlesBuffer.SetData(particles);
             _chunksBuffer.SetData(chunks);
             _samplesBuffer.SetData(samples);
+            _TriangleTableBuffer.SetData(triangleTable);
             
             SetupComputeBuffer();
 
             shaderHasStarted = true;
         }
-        
+
         private void Update()
         {
             if (!shaderHasStarted) return;
@@ -260,5 +268,20 @@ namespace HydraulicErosion
             }
         }
         
+        private void SetupTriangleTable()
+        {
+            List<int>[] originalTable = Chunk.TriangleTable;
+
+            triangleTable = new int[256 * 16];
+            for (int i = 0; i < 256; i++)
+            {
+                List<int> row = originalTable[i];
+
+                for (int j = 0; j < 16; j++)
+                {
+                    triangleTable[i * 16 + j] = j < row.Count ? row[j] : -1;
+                }
+            }
+        }
     }
 }

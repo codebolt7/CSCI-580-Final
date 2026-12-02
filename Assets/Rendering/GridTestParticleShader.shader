@@ -40,6 +40,7 @@ Shader "Instanced/GridTestParticleShader" {
 					float3 position;
 					Chunk closestChunk;
 					int isColliding;
+					float touchingSlope;
 				};
 
 				#ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED

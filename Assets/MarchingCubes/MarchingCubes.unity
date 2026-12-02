@@ -370,6 +370,7 @@ MonoBehaviour:
   shader: {fileID: 7200000, guid: 0c866ac6e82d6044c9df22275c2ebbdd, type: 3}
   particles: []
   chunks: []
+  samples: []
   particleMass: 1
   timestep: 0.007
 --- !u!1 &739658153

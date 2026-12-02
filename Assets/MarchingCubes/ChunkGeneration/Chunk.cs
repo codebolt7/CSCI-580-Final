@@ -22,7 +22,7 @@ public class Chunk : MonoBehaviour
         new Vector2Int(1, 5), new Vector2Int(3, 7), new Vector2Int(2, 6), 
     };
     
-    private static List<int>[] TriangleTable = new List<int>[]
+    public static List<int>[] TriangleTable = new List<int>[]
     {
 	    new() { -1 },
 		new() { 0, 3, 8, -1 },

@@ -15,11 +15,13 @@ struct Particle
     float3 position;
     Chunk closestChunk;
     int isColliding; //0 = false, 1= true
+    float touchingSlope;
 };
 
 RWStructuredBuffer<Particle> _particles;
 RWStructuredBuffer<Chunk> _chunks;
 RWStructuredBuffer<float> _samples;
+RWStructuredBuffer<int> _triangleTable;
 
 float particleMass;
 
@@ -38,8 +40,87 @@ float3 worldMin;
 int3 gridSamples;
 float visibilityThreshold;
 
+//values copied over from Chunk.cs
+static const int3 cornerOffset[8] =
+{
+    int3(0, 0, 0), int3(1, 0, 0), int3(0, 1, 0), int3(1, 1, 0),
+    int3(0, 0, 1), int3(1, 0, 1), int3(0, 1, 1), int3(1, 1, 1),
+};
+static const int2 edges[12] =
+{
+    int2(0, 1), int2(1, 3), int2(3, 2), 
+    int2(2, 0), int2(4, 5), int2(5, 7), 
+    int2(7, 6), int2(6, 4), int2(0, 4), 
+    int2(1, 5), int2(3, 7), int2(2, 6),
+};
+
+
 
 #define FLT_MAX 3.402823466e+38
+
+//calculation in this method created with assistance of Claude
+float3 GetClosestPointOnTriangle(float3 inputPoint, float3 vert1, float3 vert2, float3 vert3)
+{
+    float3 edge1 = vert2 - vert1;
+    float3 edge2 = vert3 - vert1;
+
+    //checking vertex 1
+    float3 distanceToVert1 = inputPoint - vert1;
+    float distanceAlongEdge1FromVert1 = dot(edge1, distanceToVert1);
+    float distanceAlongEdge2FromVert1 = dot(edge2, distanceToVert1);
+
+    if (distanceAlongEdge1FromVert1 <= 0 && distanceAlongEdge2FromVert1 <= 0) return vert1;
+
+    //checking vertex2
+    float3 distanceToVert2 = inputPoint - vert2;
+    float distanceAlongEdge1FromVert2 = dot(edge1, distanceToVert2);
+    float distanceAlongEdge2FromVert2 = dot(edge2, distanceToVert2);
+
+    if (distanceAlongEdge1FromVert2 >= 0 && distanceAlongEdge2FromVert2 <= distanceAlongEdge1FromVert2) return vert1;
+
+    //checking edge1
+    float edge1Weight = distanceAlongEdge1FromVert1 * distanceAlongEdge2FromVert2 - distanceAlongEdge1FromVert2 * distanceAlongEdge2FromVert1;
+
+    if (edge1Weight <= 0 && distanceAlongEdge1FromVert1 >= 0 && distanceAlongEdge1FromVert2 <= 0)
+    {
+        float fractionAlongEdge1 = (distanceAlongEdge1FromVert1 / (distanceAlongEdge1FromVert1 - distanceAlongEdge1FromVert2));
+        return vert1 + edge1 * fractionAlongEdge1;
+    }
+
+    //checking vertex3
+    float3 distanceToVert3 = inputPoint - vert3;
+    float distanceAlongEdge1FromVert3 = dot(edge1, distanceToVert3);
+    float distanceAlongEdge2FromVert3 = dot(edge2, distanceToVert3);
+
+    if (distanceAlongEdge2FromVert3 >= 0 && distanceAlongEdge1FromVert3 <= distanceAlongEdge2FromVert3) return vert1;
+
+    //checking edge2
+    float edge2Weight = distanceAlongEdge1FromVert3 * distanceAlongEdge2FromVert1 - distanceAlongEdge1FromVert1 * distanceAlongEdge2FromVert3;
+
+    if (edge2Weight <= 0 && distanceAlongEdge2FromVert1 >= 0 && distanceAlongEdge2FromVert3 <= 0)
+    {
+        float fractionAlongEdge2 = (distanceAlongEdge2FromVert1 / (distanceAlongEdge2FromVert1 - distanceAlongEdge2FromVert3));
+        return vert1 + edge2 * fractionAlongEdge2;
+    }
+
+    //checking edge3
+    float edge3Weight = distanceAlongEdge1FromVert2 * distanceAlongEdge2FromVert3 - distanceAlongEdge1FromVert3 * distanceAlongEdge2FromVert2;
+    float towardVert3From2 = distanceAlongEdge2FromVert2 - distanceAlongEdge1FromVert2;
+    float towardVert2From3 = distanceAlongEdge1FromVert3 - distanceAlongEdge2FromVert3;
+
+    if (edge3Weight <= 0 && towardVert3From2 >= 0 && towardVert2From3 >= 0)
+    {
+        float fractionAlongEdge3 = (towardVert3From2 / (towardVert3From2 + towardVert2From3));
+        return vert2 + (vert3 - vert2) * fractionAlongEdge3;
+    }
+
+    //inside the face
+    float totalWeight = edge1Weight + edge2Weight + edge3Weight;
+    float weight2 = edge2Weight / totalWeight;
+    float weight3 = edge1Weight / totalWeight;
+
+    return vert1 + edge1 * weight2 + edge2 * weight3;
+}
 
 [numthreads(100, 1, 1)]
 void Integrate (uint3 id: SV_DispatchThreadID)
@@ -97,6 +178,8 @@ void FindClosestChunk(uint3 id: SV_DispatchThreadID)
 [numthreads(100, 1, 1)]
 void DetectCollisions(uint3 id: SV_DispatchThreadID)
 {
+    //TODO: optimize to be chunk based
+    
     int isColliding = 0;
     
     int3 pointInSamples = (int3)round(_particles[id.x].position - worldMin);
@@ -119,6 +202,9 @@ void DetectCollisions(uint3 id: SV_DispatchThreadID)
     }
     
     _particles[id.x].isColliding = isColliding;
+
+    //triangleBuilding
+    
 }
 
 float StdKernal (float distanceSquared)
