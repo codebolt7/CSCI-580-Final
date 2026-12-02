@@ -56,6 +56,7 @@ public class CloudGenerator : Perlin3D
         cloudThreshold = UIManager.Instance.GetCloudThreshold();
         rainThreshold = UIManager.Instance.GetRainThreshold();
         _rainSpawnScript.maxParticleDistanceFromSpawner = UIManager.Instance.GetRainSpread();
+        _rainSpawnScript.rainParticlesPerUpdate = UIManager.Instance.GetRainPower();
         
         CreateClouds();
     }
@@ -66,6 +67,7 @@ public class CloudGenerator : Perlin3D
         UIManager.Instance.SetWindSpeed(windSpeed);
         UIManager.Instance.SetCloudThreshold(cloudThreshold);
         UIManager.Instance.SetRainThreshold(rainThreshold);
+        UIManager.Instance.SetRainPower(_rainSpawnScript.rainParticlesPerUpdate);
         UIManager.Instance.SetRainSpread(_rainSpawnScript.maxParticleDistanceFromSpawner);
     }
 
