@@ -57,7 +57,7 @@ public class ChunkTerrainGeneration : MonoBehaviour
                 
                 for (int y = 1; y <= WorldSize.y; y++)
                 {
-                    terrainSamples[x, y, z] = yPos - (y + chunkOffset.y);
+                    terrainSamples[x, y, z] = Mathf.Clamp01(0.5f + yPos - (y + chunkOffset.y));
                     Humidity[x, y, z] = humidity;
                 }
             }

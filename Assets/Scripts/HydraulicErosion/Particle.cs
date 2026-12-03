@@ -1,8 +1,6 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Linq;
-using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -30,8 +28,7 @@ namespace HydraulicErosion
         private float sedimentEquilibrium = 0.0f; //determines if particle is picking up or putting down sediment
 
         private bool isOnGround = false;
-
-        // private ChunkBasedRendering chunkBasedRenderer;
+        
         private Chunk[] chunkList;
         private Chunk closestChunk;
 
@@ -42,8 +39,7 @@ namespace HydraulicErosion
         {
             particleRigidBody = GetComponent<Rigidbody>();
             chunkedMarchingCubes = FindAnyObjectByType<ChunkedMarchingCubes>(); //assuming only 1 in scene
-
-            // chunkBasedRenderer = FindAnyObjectByType<ChunkBasedRendering>(); //assumes only 1 of these
+            
             chunkList = chunkedMarchingCubes._chunks.Values.ToArray();
         }
 
@@ -162,125 +158,9 @@ namespace HydraulicErosion
 
             sediment = 0.0f;
             volume = 1.0f;
-            
+
             objectPool.Release(this);
-
-            _velocity = new Vector3(0, 0, 0);
-            _force = new Vector3(0, 0, 0);
-            _skipFixedUpdate = true;
-        }
-        
-        
-        // CUSTOM PHYSICS //
-        private Vector3 _velocity = new Vector3(0, 0, 0);
-        private Vector3 _force = new Vector3(0, 0, 0);
-        private float _accelerationGravity = -0.098f;
-        private bool _isColliding = false;
-        private bool _skipFixedUpdate = false;
-        
-        private MeshMaker meshMaker; //assuming only 1 meshmaker exists in scene
-
-        // private void FixedUpdate()
-        // {
-        //     if (_skipFixedUpdate) return;
-        //
-        //     FindClosestChunk();
-        //     
-        //     if (!_isColliding)
-        //     {
-        //         _force.y = _accelerationGravity; //in air
-        //     }
-        //     else if (_isColliding)
-        //     {
-        //         //reset verticle velocity to 0?
-        //         //find slope of collision surface
-        //         //use that to adjust force
-        //     }
-        //
-        //     _velocity += _force / 50; //FixedUpdate runs 50 times per second
-        //
-        //     Vector3 nextPosition = transform.position += _velocity;
-        //     Vector3 movementLine = transform.position - nextPosition;
-        //     
-        //     //TODO: check if it is going to collide before moving it all the way, thus stopping it at the surface
-        //     transform.position += _velocity;
-        //
-        //     CheckTriangleCollisions();
-        // }
-
-        private void FindClosestChunk()
-        {
-            float size = chunkedMarchingCubes.ChunkSize.x; //assumes chunks are cubes
-            
-            Chunk tempClosestChunk = null;
-            float closestChunkDistance = Mathf.Infinity;
-            
-            foreach (Chunk chunk in chunkList)
-            {
-                Vector3 positionInChunk = transform.position - chunk.gameObject.transform.position;
-
-                if (closestChunkDistance > positionInChunk.magnitude)
-                {
-                    if (positionInChunk.x + size >= 0 && positionInChunk.x - size <= size && positionInChunk.y + size >= 0 &&
-                        positionInChunk.y - size <= size && positionInChunk.z + size >= 0 && positionInChunk.z - size <= size)
-                    {
-                        closestChunkDistance = positionInChunk.magnitude;
-                        tempClosestChunk = chunk;
-                    }
-                }
-            }
-
-            if (tempClosestChunk != null && !Nullable.Equals(tempClosestChunk, closestChunk))
-            {
-                closestChunk = tempClosestChunk;
-                Debug.Log("found closest chunk, particle: " + name,this);
-                Debug.Log("found closest chunk: " + closestChunk.gameObject.name, closestChunk.gameObject);
-                //marchingCubes = closestChunk.gameObject.GetComponent<MarchingCubes>();
-                meshMaker = closestChunk.gameObject.GetComponentInChildren<MeshMaker>();
-            }
         }
 
-        private void CheckTriangleCollisions()
-        {
-            if (meshMaker == null) return;
-            
-            //Debug.Log("checking triangle collisions against " + meshMaker.triangles.Count);
-            
-            foreach (MeshMaker.Triangle triangle in meshMaker.triangles)
-            {
-                if (CheckTriangleCollision(triangle))
-                {
-                    Debug.Log("particle hit triangle");
-                    _isColliding = true;
-                    _skipFixedUpdate = true; //temporary for testing purposes
-                }
-            }
-        }
-
-        private bool CheckTriangleCollision(MeshMaker.Triangle  triangle) //just using an AABB check right now
-        {
-            Vector3 edge1 = triangle._vertex2 - triangle._vertex1;
-            Vector3 edge2 = triangle._vertex3 - triangle._vertex1; 
-            
-            float maxX = Mathf.Max(triangle._vertex1.x, triangle._vertex2.x, triangle._vertex3.x);
-            float minX = Mathf.Min(triangle._vertex1.x, triangle._vertex2.x, triangle._vertex3.x);
-            
-            float maxY = Mathf.Max(triangle._vertex1.y, triangle._vertex2.y, triangle._vertex3.y);
-            float minY = Mathf.Min(triangle._vertex1.y, triangle._vertex2.y, triangle._vertex3.y);
-            
-            float maxZ = Mathf.Max(triangle._vertex1.z, triangle._vertex2.z, triangle._vertex3.z);
-            float minZ = Mathf.Min(triangle._vertex1.z, triangle._vertex2.z, triangle._vertex3.z);
-
-            if (this.transform.position.x > minX && this.transform.position.x < maxX &&
-                this.transform.position.y > minY && this.transform.position.y < maxY &&
-                this.transform.position.z > minZ && this.transform.position.z < maxZ)
-            {
-                return true;
-            }
-            else
-            {
-                return false;
-            }
-        }
     }
 }

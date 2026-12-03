@@ -70,7 +70,7 @@ static const int2 edges[12] =
 
 static const float depositionSpeedMultiplier = 0.01f;
 static const float depositionStrength = 0.01f;
-static const float erosionThreshold = 0.05f; //needs to be more than this for erosion
+static const float erosionThreshold = 0.005f; //needs to be more than this for erosion
 #define FLT_MAX 3.402823466e+38
 
 //calculation in this method created with assistance of Claude
@@ -212,7 +212,7 @@ void Integrate (uint3 id: SV_DispatchThreadID)
         {
             ErosionEvent newErosionEvent;
             newErosionEvent.position = currentParticle.closestSurfacePoint;
-            newErosionEvent.change = currentParticle.sediment;
+            newErosionEvent.change = -currentParticle.sediment;
             currentParticle.sediment = 0;
             _particles[id.x] = currentParticle;
             
@@ -365,7 +365,7 @@ void DetectCollisions(uint3 id: SV_DispatchThreadID)
         {
             ErosionEvent newErosionEvent;
             newErosionEvent.position = closestSurfacePoint;
-            newErosionEvent.change = sedimentChange;
+            newErosionEvent.change = -sedimentChange;
             
             _erosionEvents.Append(newErosionEvent);
         }

@@ -5,6 +5,7 @@ using NaughtyAttributes;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Serialization;
 
 namespace HydraulicErosion
 {
@@ -42,20 +43,15 @@ namespace HydraulicErosion
         int particleStride; 
 
         public bool ShowSpheres = true;
-        public Vector3Int numToSpawn = new Vector3Int(10, 10, 10);
-        
-        //public Vector3 spawnCenter;
-        public float particleRadius = 0.1f;
+        public float particleRadius = 1f;
+        public float particleRenderSize = 0.1f;
 
         public Mesh particleMesh;
-        public float particleRenderSize = 8f;
         public Material material;
-        
 
         public ComputeShader shader;
         public WaterParticle[] particles;
         public GPUChunk[] chunks;
-        public ErosionEvent[] erosionEvents;
         public float[] samples;
         public int[] triangleTable;
 
@@ -85,9 +81,8 @@ namespace HydraulicErosion
         private static readonly int TriangleTableBufferProperty = Shader.PropertyToID("_triangleTableBuffer");
         private static readonly int ErosionEventBufferProperty = Shader.PropertyToID("_erosionEventsBuffer");
         
-        [Header("Fluid Constants")] 
         public float particleMass = 1f;
-        public float timestep = 0.007f;
+        public float particleTimestep = 0.007f;
 
         private Vector3Int minWorldCoord;
         private Vector3Int chunkSize;
@@ -97,11 +92,11 @@ namespace HydraulicErosion
         private bool shaderHasStarted = false;
 
         [Header("Spawning")] 
-        public int maxParticles = 10000;
+        public int maxParticles;
         public float particleLifetime = 10f;
-        public int particlesPerUpdate = 100; //in hundreds
+        public int particlesPerUpdate;
         public float maxParticleDistanceFromSpawner;
-        public float particleSpawningHeightVariability = 0.5f;
+        public float particleSpawningHeightVariability;
         public float rainXVelocity;
         public float rainZVelocity;
         public float rainXVelocityVariation;
@@ -116,12 +111,48 @@ namespace HydraulicErosion
             GetVariablesFromRainSpawner();
             StartComputeShader();
         }
+        
+        private void Update()
+        {
+            if (!shaderHasStarted) return;
+            
+            material.SetFloat(SizeProperty, particleRenderSize);
+            material.SetBuffer(ParticlesBufferProperty, _particlesBuffer);
+
+            if (ShowSpheres)
+            {
+                Graphics.DrawMeshInstancedIndirect(
+                    particleMesh, 
+                    0,
+                    material,
+                    new Bounds(Vector3.zero, Vector3.one * 1000),
+                    _argsBuffer,
+                    castShadows: UnityEngine.Rendering.ShadowCastingMode.Off
+                );
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            if (!shaderHasStarted) return; 
+            
+            SpawnParticles();
+            
+            shader.SetFloat("timestep", particleTimestep);
+            shader.Dispatch(DetectCollisionsKernel, maxParticles / 100, 1, 1);
+            shader.Dispatch(findClosestChunkKernel, maxParticles / 100, 1, 1);
+            shader.Dispatch(ComputeForceKernel, maxParticles / 100, 1, 1);
+            shader.Dispatch(IntegrateKernel, maxParticles / 100, 1, 1); //number of particles in simulation needs to be divisible by 100
+
+            EmptyErosionBuffer();
+        }
+        
+        private void OnDestroy() => ReleaseBuffers();
 
         private void GetVariablesFromRainSpawner()
         {
             RainSpawning rainSpawner = GetComponent<RainSpawning>();
             maxParticles = rainSpawner.maxRainParticles;
-            //particle lifetime?
             particlesPerUpdate = (int)rainSpawner.rainParticlesPerUpdate;
             maxParticleDistanceFromSpawner = rainSpawner.maxParticleDistanceFromSpawner;
             rainXVelocity = rainSpawner.rainXVelocity;
@@ -133,6 +164,8 @@ namespace HydraulicErosion
         [Button]
         private void StartComputeShader()
         {
+            ReleaseBuffers();
+            GetVariablesFromRainSpawner();
             particleStride = Marshal.SizeOf<WaterParticle>();
             
             uint[] args =
@@ -185,45 +218,8 @@ namespace HydraulicErosion
             shaderHasStarted = true;
         }
 
-        private void Update()
-        {
-            if (!shaderHasStarted) return;
-            
-            material.SetFloat(SizeProperty, particleRenderSize);
-            material.SetBuffer(ParticlesBufferProperty, _particlesBuffer);
-
-            if (ShowSpheres)
-            {
-                Graphics.DrawMeshInstancedIndirect(
-                    particleMesh, 
-                    0,
-                    material,
-                    new Bounds(Vector3.zero, Vector3.one * 1000),
-                    _argsBuffer,
-                    castShadows: UnityEngine.Rendering.ShadowCastingMode.Off
-                    );
-            }
-        }
-
-        private void FixedUpdate()
-        {
-            if (!shaderHasStarted) return; 
-            
-            SpawnParticles();
-            
-            shader.SetFloat("timestep", timestep);
-            shader.Dispatch(DetectCollisionsKernel, maxParticles / 100, 1, 1);
-            shader.Dispatch(findClosestChunkKernel, maxParticles / 100, 1, 1);
-            shader.Dispatch(ComputeForceKernel, maxParticles / 100, 1, 1);
-            shader.Dispatch(IntegrateKernel, maxParticles / 100, 1, 1); //number of particles in simulation needs to be divisible by 100
-
-            EmptyErosionBuffer();
-        }
-
         private void EmptyErosionBuffer()
         {
-            //TODO: account for the remaining sediment in a particle
-            
             if (isEmptyingErosionBuffer) return;
             isEmptyingErosionBuffer = true;
             
@@ -252,7 +248,7 @@ namespace HydraulicErosion
                         NativeArray<ErosionEvent> events = eventsRequest.GetData<ErosionEvent>();
                         for (int i = 0; i < events.Length; i++)
                         {
-                            chunkedMarchingCubes.AddToCube(events[i].position, -events[i].change);
+                            chunkedMarchingCubes.AddToCube(events[i].position, events[i].change);
                         }
                     }
 
@@ -296,8 +292,6 @@ namespace HydraulicErosion
                     closestSurfacePoint = spawnPosition
                 };
             }
-            
-            //TODO: deposit sediment from particles getting removed
             //TODO: particles should contribute to humidity
             
             //buffer wraps so it can be continously used
@@ -349,7 +343,7 @@ namespace HydraulicErosion
             shader.SetFloat("chunkSize", chunkedMarchingCubes.ChunkSize.x); //assuming size is cube
             shader.SetInt("chunkLength", chunks.Length);
             
-            shader.SetFloat("timestep", timestep);
+            shader.SetFloat("timestep", particleTimestep);
             shader.SetInt("particleLength", maxParticles);
             shader.SetFloat("particleMass", particleMass);
             shader.SetFloat("pi", Mathf.PI);
@@ -429,6 +423,20 @@ namespace HydraulicErosion
                     triangleTable[i * 16 + j] = j < row.Count ? row[j] : -1;
                 }
             }
+        }
+        
+        private void ReleaseBuffers()
+        {
+            shaderHasStarted = false;
+            _argsBuffer?.Release();
+            _particlesBuffer?.Release();
+            _chunksBuffer?.Release();
+            _samplesBuffer?.Release();
+            _TriangleTableBuffer?.Release();
+            countBuffer?.Release();
+            for (int i = 0; i < 2; i++) _ErosionEventsBuffers[i]?.Release();
+            nextBufferSlot = 0;
+            isEmptyingErosionBuffer = false;
         }
         
     }
