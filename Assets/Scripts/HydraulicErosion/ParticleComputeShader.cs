@@ -1,14 +1,10 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using NaughtyAttributes;
-using NUnit.Framework;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Serialization;
-using UnityEngine.UIElements;
 
 namespace HydraulicErosion
 {
@@ -94,7 +90,7 @@ namespace HydraulicErosion
         public float timestep = 0.007f;
 
         private Vector3Int minWorldCoord;
-        private int chunkSize;
+        private Vector3Int chunkSize;
 
         private ChunkedMarchingCubes chunkedMarchingCubes;
         private ChunkTerrainGeneration chunkTerrainGeneration;
@@ -334,35 +330,6 @@ namespace HydraulicErosion
             return startingVelocity;
         }
 
-        private void SpawnParticlesInBox()
-        {
-            Vector3 spawnPoint = transform.position;
-            List<WaterParticle> _particles = new List<WaterParticle>();
-
-            for (int x = 0; x < numToSpawn.x; x++)
-            {
-                for (int y = 0; y < numToSpawn.y; y++)
-                {
-                    for (int z = 0; z < numToSpawn.z; z++)
-                    {
-                        Vector3 spawnPos = spawnPoint + new Vector3(x * particleRadius * 2, y * particleRadius * 2,
-                            z * particleRadius * 2);
-                        
-                        WaterParticle p = new WaterParticle
-                        {
-                            position = spawnPos,
-                            volume = 1.0f,
-                            sediment = 0.0f
-                        };
-                        
-                        _particles.Add(p);
-                    }
-                }
-            }
-
-            particles = _particles.ToArray();
-        }
-
         private void OnDrawGizmos()
         {
             if (!Application.isPlaying)
@@ -395,7 +362,6 @@ namespace HydraulicErosion
             shader.SetFloat("fixedUpdateTimestep", Time.fixedDeltaTime);
             
             shader.SetInts("gridSamples", chunkTerrainGeneration.WorldSize.x + 1, chunkTerrainGeneration.WorldSize.y + 1, chunkTerrainGeneration.WorldSize.z + 1);
-            shader.SetVector("worldMin", new Vector3((chunkedMarchingCubes.gameObject.transform.position.x +(minWorldCoord.x * chunkSize)), (chunkedMarchingCubes.gameObject.transform.position.y +(minWorldCoord.y * chunkSize)), (chunkedMarchingCubes.gameObject.transform.position.z +(minWorldCoord.z * chunkSize))) );
             shader.SetFloat("visibilityThreshold", chunkedMarchingCubes.VisibilityThreshold);
             shader.SetBuffer(IntegrateKernel, "_particles", _particlesBuffer);
             shader.SetBuffer(IntegrateKernel, "_erosionEvents", _ErosionEventsBuffers[activeErosionBuffer]);
@@ -406,11 +372,14 @@ namespace HydraulicErosion
             shader.SetBuffer(DetectCollisionsKernel, "_samples", _samplesBuffer);
             shader.SetBuffer(DetectCollisionsKernel, "_triangleTable", _TriangleTableBuffer);
             shader.SetBuffer(DetectCollisionsKernel, "_erosionEvents", _ErosionEventsBuffers[activeErosionBuffer]);
+            
+            Vector3 origin = chunkedMarchingCubes._chunks[minWorldCoord].transform.position;
+            shader.SetVector("worldMin", origin );
         }
         
         private void SetupSamples()
         {
-            chunkSize = chunkedMarchingCubes.ChunkSize.x;
+            chunkSize = chunkedMarchingCubes.ChunkSize;
 
             int worldSizeX = chunkTerrainGeneration.WorldSize.x + 1;
             int worldSizeY = chunkTerrainGeneration.WorldSize.y + 1;
@@ -431,11 +400,11 @@ namespace HydraulicErosion
 
                 float[,,] chunkSamples = samplePair.Value;
 
-                for (int x = 0; x < chunkSize; x++)
+                for (int x = 0; x < chunkSize.x; x++)
                 {
-                    for (int y = 0; y < chunkSize; y++)
+                    for (int y = 0; y < chunkSize.y; y++)
                     {
-                        for (int z = 0; z < chunkSize; z++)
+                        for (int z = 0; z < chunkSize.z; z++)
                         {
                             samples[
                                 (offset.x + x) + ((offset.y + y) * worldSizeX) +
@@ -461,5 +430,6 @@ namespace HydraulicErosion
                 }
             }
         }
+        
     }
 }

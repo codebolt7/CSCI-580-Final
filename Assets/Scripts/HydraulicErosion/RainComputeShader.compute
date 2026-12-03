@@ -311,7 +311,6 @@ void DetectCollisions(uint3 id: SV_DispatchThreadID)
     }
     
     float3 particlePosition = currentParticle.position;
-    int3 particleCube = (int3)floor(particlePosition - worldMin);
     float closestDistance = 1e30;
     float3 closestSurfacePoint = particlePosition;
     float3 closestTriangleNormal = float3(0, 1, 0);
