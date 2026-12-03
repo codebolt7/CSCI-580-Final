@@ -235,6 +235,7 @@ namespace HydraulicErosion
             activeErosionBuffer = 1 - activeErosionBuffer;
             _ErosionEventsBuffers[activeErosionBuffer].SetCounterValue(0);
             shader.SetBuffer(DetectCollisionsKernel, "_erosionEvents", _ErosionEventsBuffers[activeErosionBuffer]);
+            shader.SetBuffer(IntegrateKernel, "_erosionEvents", _ErosionEventsBuffers[activeErosionBuffer]);
             
             ComputeBuffer.CopyCount(emptiedBuffer, countBuffer, 0);
             AsyncGPUReadback.Request(countBuffer, sizeof(int), 0, countRequest =>
@@ -319,7 +320,7 @@ namespace HydraulicErosion
             float x = UnityEngine.Random.Range(-maxParticleDistanceFromSpawner, maxParticleDistanceFromSpawner);
             float y = UnityEngine.Random.Range(-particleSpawningHeightVariability, particleSpawningHeightVariability);
             float z = UnityEngine.Random.Range(-maxParticleDistanceFromSpawner, maxParticleDistanceFromSpawner);
-            Vector3 startingPosition = new Vector3(transform.position.x + x, transform.position.y, transform.position.z + z);
+            Vector3 startingPosition = new Vector3(transform.position.x + x, transform.position.y + y, transform.position.z + z);
 
             return startingPosition;
         }

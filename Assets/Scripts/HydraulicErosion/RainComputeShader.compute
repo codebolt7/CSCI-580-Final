@@ -208,18 +208,22 @@ void Integrate (uint3 id: SV_DispatchThreadID)
     
     if (currentParticle.volume <= 0)
     {
-        ErosionEvent newErosionEvent;
-        newErosionEvent.position = currentParticle.closestSurfacePoint;
-        newErosionEvent.change = currentParticle.sediment;
+        if (currentParticle.sediment > 0)
+        {
+            ErosionEvent newErosionEvent;
+            newErosionEvent.position = currentParticle.closestSurfacePoint;
+            newErosionEvent.change = currentParticle.sediment;
+            currentParticle.sediment = 0;
+            _particles[id.x] = currentParticle;
             
-        _erosionEvents.Append(newErosionEvent);
-        
+            _erosionEvents.Append(newErosionEvent);
+        }
         return;
     }
     
     currentParticle.elapsedLifetime -= fixedUpdateTimestep;
     
-    currentParticle.volume = lerp(1, 0, currentParticle.elapsedLifetime / particleLifetime);
+    currentParticle.volume = lerp(0, 1, currentParticle.elapsedLifetime / particleLifetime);
     
     float3 vel = currentParticle.velocity + ((currentParticle.currentForce/particleMass) * timestep);
     currentParticle.velocity = vel;
