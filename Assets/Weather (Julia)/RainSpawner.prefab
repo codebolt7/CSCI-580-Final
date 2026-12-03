@@ -121,7 +121,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7874928529897693787}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 679dfba327ac31745aa7c7d14bb01885, type: 3}
   m_Name: 
@@ -142,7 +142,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7874928529897693787}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1fcedc14f57059d469ec8d038101455f, type: 3}
   m_Name: 
@@ -169,4 +169,3 @@ MonoBehaviour:
   rainZVelocity: 0
   rainXVelocityVariation: 0
   rainZVelocityVariation: 0
-  nextBufferSlot: 0

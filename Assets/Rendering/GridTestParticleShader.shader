@@ -43,6 +43,8 @@ Shader "Instanced/GridTestParticleShader" {
 					float3 touchingTriangleNormal;
 					float volume;
 					float sediment;
+					float elapsedLifetime;
+					float3 closestSurfacePoint;
 				};
 
 				#ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED

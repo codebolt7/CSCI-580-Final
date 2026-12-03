@@ -24,6 +24,8 @@ namespace HydraulicErosion
         public Vector3 touchingTriangleNormal;
         public float volume;
         public float sediment;
+        public float elapsedLifetime;
+        public Vector3 closestSurfacePoint;
     }
 
     [System.Serializable]
@@ -108,9 +110,10 @@ namespace HydraulicErosion
         public float rainZVelocity;
         public float rainXVelocityVariation;
         public float rainZVelocityVariation;
-        public int nextBufferSlot;
         
+        private int nextBufferSlot;
         private float spawnParticlesRemainder;
+        private int maxParticlesPerUpdate; //caps the particles per update so particles can properly despawn and deposit
 
         private void Start()
         {
@@ -267,13 +270,21 @@ namespace HydraulicErosion
         private void StartSpawning()
         {
             particles = new WaterParticle[maxParticles];
+            maxParticlesPerUpdate = (int)((maxParticles / particleLifetime) / Time.fixedDeltaTime) - 1; //-1 ensures extra room in case of any issues
         }
 
         private void SpawnParticles()
         {
             WaterParticle[] _particles = new WaterParticle[particlesPerUpdate];
+
+            int particlesToSpawn = particlesPerUpdate;
+
+            if (particlesToSpawn > maxParticlesPerUpdate)
+            {
+                particlesToSpawn = maxParticlesPerUpdate;
+            }
             
-            for (int i = 0; i < particlesPerUpdate; i++)
+            for (int i = 0; i < particlesToSpawn; i++)
             {
                 Vector3 spawnPosition = GetRainStartingPosition();
                 Vector3 spawnVelocity = GetRainStartingVelocity();
@@ -283,21 +294,24 @@ namespace HydraulicErosion
                     position = spawnPosition,
                     velocity = spawnVelocity,
                     volume = 1.0f,
-                    sediment = 0.0f
+                    sediment = 0.0f,
+                    elapsedLifetime = particleLifetime,
+                    closestSurfacePoint = spawnPosition
                 };
             }
             
             //TODO: deposit sediment from particles getting removed
+            //TODO: particles should contribute to humidity
             
             //buffer wraps so it can be continously used
-            int bufferCountBeforeWrap = Mathf.Min(particlesPerUpdate, maxParticles - nextBufferSlot);
+            int bufferCountBeforeWrap = Mathf.Min(particlesToSpawn, maxParticles - nextBufferSlot);
             _particlesBuffer.SetData(_particles, 0, nextBufferSlot, bufferCountBeforeWrap);
-            int bufferCountAfterWrap = particlesPerUpdate - bufferCountBeforeWrap;
+            int bufferCountAfterWrap = particlesToSpawn - bufferCountBeforeWrap;
             if (bufferCountAfterWrap > 0)
             {
                 _particlesBuffer.SetData(_particles, bufferCountBeforeWrap, 0, bufferCountAfterWrap);
             }
-            nextBufferSlot = (nextBufferSlot + particlesPerUpdate) % maxParticles;
+            nextBufferSlot = (nextBufferSlot + particlesToSpawn) % maxParticles;
         }
         
         private Vector3 GetRainStartingPosition()
@@ -376,12 +390,14 @@ namespace HydraulicErosion
             shader.SetFloat("radius3", particleRadius * particleRadius * particleRadius);
             shader.SetFloat("radius4", particleRadius * particleRadius * particleRadius * particleRadius);
             shader.SetFloat("radius5", particleRadius * particleRadius * particleRadius * particleRadius * particleRadius);
-            shader.SetFloat("spawnLifetime", particleLifetime);
+            shader.SetFloat("particleLifetime", particleLifetime);
+            shader.SetFloat("fixedUpdateTimestep", Time.fixedDeltaTime);
             
             shader.SetInts("gridSamples", chunkTerrainGeneration.WorldSize.x + 1, chunkTerrainGeneration.WorldSize.y + 1, chunkTerrainGeneration.WorldSize.z + 1);
             shader.SetVector("worldMin", new Vector3((chunkedMarchingCubes.gameObject.transform.position.x +(minWorldCoord.x * chunkSize)), (chunkedMarchingCubes.gameObject.transform.position.y +(minWorldCoord.y * chunkSize)), (chunkedMarchingCubes.gameObject.transform.position.z +(minWorldCoord.z * chunkSize))) );
             shader.SetFloat("visibilityThreshold", chunkedMarchingCubes.VisibilityThreshold);
             shader.SetBuffer(IntegrateKernel, "_particles", _particlesBuffer);
+            shader.SetBuffer(IntegrateKernel, "_erosionEvents", _ErosionEventsBuffers[activeErosionBuffer]);
             shader.SetBuffer(ComputeForceKernel, "_particles", _particlesBuffer);
             shader.SetBuffer(findClosestChunkKernel, "_particles", _particlesBuffer);
             shader.SetBuffer(findClosestChunkKernel, "_chunks", _chunksBuffer);

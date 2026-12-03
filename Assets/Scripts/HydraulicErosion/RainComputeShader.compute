@@ -24,6 +24,8 @@ struct Particle
     float3 touchingTriangleNormal;
     float volume;
     float sediment;
+    float elapsedLifetime;
+    float3 closestSurfacePoint;
 };
 
 RWStructuredBuffer<Particle> _particles;
@@ -44,6 +46,7 @@ int particleLength;
 int chunkLength;
 float chunkSize;
 float timestep;
+float fixedUpdateTimestep;
 float particleLifetime;
 
 float3 worldMin;
@@ -201,20 +204,45 @@ void CheckCubeTriangles(int3 cubeMinCorner, float3 particlePosition, inout float
 [numthreads(100, 1, 1)]
 void Integrate (uint3 id: SV_DispatchThreadID)
 {
-    float3 vel = _particles[id.x].velocity + ((_particles[id.x].currentForce/particleMass) * timestep);
-    _particles[id.x].velocity = vel;
-    _particles[id.x].position += vel * timestep;
+    Particle currentParticle = _particles[id.x];
+    
+    if (currentParticle.volume <= 0)
+    {
+        ErosionEvent newErosionEvent;
+        newErosionEvent.position = currentParticle.closestSurfacePoint;
+        newErosionEvent.change = currentParticle.sediment;
+            
+        _erosionEvents.Append(newErosionEvent);
+        
+        return;
+    }
+    
+    currentParticle.elapsedLifetime -= fixedUpdateTimestep;
+    
+    currentParticle.volume = lerp(1, 0, currentParticle.elapsedLifetime / particleLifetime);
+    
+    float3 vel = currentParticle.velocity + ((currentParticle.currentForce/particleMass) * timestep);
+    currentParticle.velocity = vel;
+    currentParticle.position += vel * timestep;
+    
+    _particles[id.x] = currentParticle;
 }
 
 [numthreads(100, 1, 1)]
 void ComputeForces (uint3 id: SV_DispatchThreadID)
 {
+    Particle currentParticle = _particles[id.x];
+    if (currentParticle.volume <= 0)
+    {
+        return;
+    }
+        
     float3 gravityForce = float3(0, -9.81*particleMass, 0);
     float3 totalForce = gravityForce;
     
-    if (_particles[id.x].isColliding == 1) 
+    if (currentParticle.isColliding == 1) 
     {
-        float3 surfaceNormal = _particles[id.x].touchingTriangleNormal;
+        float3 surfaceNormal = currentParticle.touchingTriangleNormal;
         
         float gravityIntoSurface = dot(gravityForce, surfaceNormal);
         float3 gravityAlongSurface = gravityForce - gravityIntoSurface * surfaceNormal;
@@ -222,12 +250,21 @@ void ComputeForces (uint3 id: SV_DispatchThreadID)
         totalForce = gravityAlongSurface;
     }
     
-    _particles[id.x].currentForce = totalForce;
+    currentParticle.currentForce = totalForce;
+    
+    _particles[id.x] = currentParticle;
 }
 
 [numthreads(100, 1, 1)]
 void FindClosestChunk(uint3 id: SV_DispatchThreadID)
 {
+    
+    Particle currentParticle = _particles[id.x];
+    if (currentParticle.volume <= 0)
+    {
+        return;
+    }
+    
     Chunk tempClosestChunk = (Chunk)0;
     bool chunkFound = false;
     
@@ -250,10 +287,12 @@ void FindClosestChunk(uint3 id: SV_DispatchThreadID)
         }
     }
 
-    if (chunkFound && any(tempClosestChunk.position != _particles[id.x].closestChunk.position))
+    if (chunkFound && any(tempClosestChunk.position != currentParticle.closestChunk.position))
     {
-        _particles[id.x].closestChunk = tempClosestChunk;
+        currentParticle.closestChunk = tempClosestChunk;
     }
+    
+    _particles[id.x] = currentParticle;
 }
 
 [numthreads(100, 1, 1)]
@@ -262,12 +301,17 @@ void DetectCollisions(uint3 id: SV_DispatchThreadID)
     //TODO: improve so fast moving triangle can't clip through
 
     Particle currentParticle = _particles[id.x];
+    if (currentParticle.volume <= 0)
+    {
+        return;
+    }
+    
     float3 particlePosition = currentParticle.position;
     int3 particleCube = (int3)floor(particlePosition - worldMin);
     float closestDistance = 1e30;
     float3 closestSurfacePoint = particlePosition;
     float3 closestTriangleNormal = float3(0, 1, 0);
-
+    
     int3 minCube = (int3)floor(particlePosition - radius - worldMin); //the particle never touches a cube farther than min or max
     int3 maxCube = (int3)floor(particlePosition + radius - worldMin);
 
