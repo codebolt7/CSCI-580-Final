@@ -139,6 +139,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Cloud Volume
       objectReference: {fileID: 0}
+    - target: {fileID: 3577362591675355978, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4382284985043579392, guid: cc50d48b8a7034148a0f5bea6cf92fc7, type: 3}
       propertyPath: m_LocalPosition.x
       value: 64
@@ -999,13 +1003,14 @@ GameObject:
   m_Component:
   - component: {fileID: 1363709565}
   - component: {fileID: 1363709564}
+  - component: {fileID: 1363709566}
   m_Layer: 0
   m_Name: RainSpawner
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1363709564
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1013,14 +1018,14 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1363709563}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 679dfba327ac31745aa7c7d14bb01885, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HydraulicErosion.RainSpawning
   rainParticle: {fileID: 3533400047285258350, guid: 821b2ccb245b14f44865c3febfd8f43e, type: 3}
-  maxRainParticles: 5000
-  rainParticlesPerUpdate: 1
+  maxRainParticles: 100000
+  rainParticlesPerUpdate: 10
   maxParticleDistanceFromSpawner: 20
   rainXVelocity: 0
   rainZVelocity: 0
@@ -1036,12 +1041,46 @@ Transform:
   m_GameObject: {fileID: 1363709563}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 10.71, y: 40.19, z: 25.36}
+  m_LocalPosition: {x: 59, y: 50, z: 25.36}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1363709566
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1363709563}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1fcedc14f57059d469ec8d038101455f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HydraulicErosion.ParticleComputeShader
+  ShowSpheres: 1
+  numToSpawn: {x: 10, y: 10, z: 10}
+  particleRadius: 1
+  particleMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  particleRenderSize: 0.1
+  material: {fileID: 2100000, guid: 29e13f2d8c22e6c41b271a705c6529f9, type: 2}
+  shader: {fileID: 7200000, guid: 0c866ac6e82d6044c9df22275c2ebbdd, type: 3}
+  particles: []
+  chunks: []
+  samples: []
+  triangleTable: 
+  particleMass: 1
+  timestep: 0.007
+  maxParticles: 10000
+  particleLifetime: 10
+  particlesPerUpdate: 100
+  maxParticleDistanceFromSpawner: 0
+  particleSpawningHeightVariability: 0.5
+  rainXVelocity: 0
+  rainZVelocity: 0
+  rainXVelocityVariation: 0
+  rainZVelocityVariation: 0
 --- !u!1 &1691673254
 GameObject:
   m_ObjectHideFlags: 0

@@ -68,8 +68,8 @@ static const int2 edges[12] =
 };
 
 
-static const float depositionSpeedMultiplier = 0.1f;
-static const float depositionStrength = 0.1f;
+static const float depositionSpeedMultiplier = 0.01f;
+static const float depositionStrength = 0.01f;
 static const float erosionThreshold = 0.05f; //needs to be more than this for erosion
 #define FLT_MAX 3.402823466e+38
 
@@ -343,6 +343,7 @@ void DetectCollisions(uint3 id: SV_DispatchThreadID)
         currentParticle.velocity = velocity;
         currentParticle.isColliding = 1;
         currentParticle.touchingTriangleNormal = closestTriangleNormal;
+        currentParticle.closestSurfacePoint = closestSurfacePoint;
 
         //erosion
         float sedimentEquilibrium = currentParticle.volume * (dot(currentParticle.velocity, currentParticle.velocity) * depositionSpeedMultiplier);
