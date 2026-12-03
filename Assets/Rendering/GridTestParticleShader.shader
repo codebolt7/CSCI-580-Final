@@ -79,6 +79,15 @@ Shader "Instanced/GridTestParticleShader" {
 				Varyings vert(Attributes IN){
 					UNITY_SETUP_INSTANCE_ID(IN);
 					Varyings OUT;
+					
+					#ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
+					    if (_particlesBuffer[unity_InstanceID].volume <= 0)
+					    {
+					        OUT.positionCS = float4(2, 2, 2, 1);   // outside clip space, and every vertex is identical
+					        return OUT;
+					    }
+					#endif
+
 					OUT.positionCS = TransformObjectToHClip(IN.positionOS.xyz);
 					return OUT;
 				}
