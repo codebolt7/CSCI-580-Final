@@ -134,7 +134,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HydraulicErosion.Particle
   rainSpawner: {fileID: 0}
   humidityRate: 100
-  initialHumidityRelease: 0.5
+  initialHumidityRelease: 100
 --- !u!135 &-8268954965065353998
 SphereCollider:
   m_ObjectHideFlags: 0

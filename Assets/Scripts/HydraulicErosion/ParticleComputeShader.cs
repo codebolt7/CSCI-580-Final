@@ -249,6 +249,9 @@ namespace HydraulicErosion
                         for (int i = 0; i < events.Length; i++)
                         {
                             chunkedMarchingCubes.AddToCube(events[i].position, events[i].change);
+
+                            //Debug.Log("Erosion Event: Position: " + events[i].position + ", Change: " + events[i].change);
+                            chunkedMarchingCubes.AddHumidity(events[i].position, events[i].change);
                         }
                     }
 

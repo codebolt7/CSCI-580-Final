@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NaughtyAttributes;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class ChunkedMarchingCubes : MonoBehaviour
@@ -34,9 +35,8 @@ public class ChunkedMarchingCubes : MonoBehaviour
     public Vector3 WorldUpperBound; 
     public Vector3 WorldLowerBound;
 
-    //humidity values
-    [SerializeField] public float HumidityRate = 0.05f;
-    [SerializeField] public float InitialHumidityRelease = 0.1f;
+    [SerializeField] private float humidityRate = 1.0f;
+
 
     private void Start()
     {
@@ -287,6 +287,34 @@ public class ChunkedMarchingCubes : MonoBehaviour
         {
             StartCoroutine(UpdateChunks());
             _updateTimer = updateFrequency;
+        }
+    }
+
+    public void AddHumidity(Vector3 position, float amount)
+    {
+        float humidityValue = humidityRate * Mathf.Abs(amount) * 100 * Time.deltaTime;
+        int x = Mathf.RoundToInt(position.x);
+        int y = Mathf.RoundToInt(position.y);
+        int z = Mathf.RoundToInt(position.z);
+        MyChunkTerrainGeneration.Humidity[x, y, z] += (humidityValue);
+        Debug.Log("humidityValue: " + humidityValue + " at position: " + position + "current value" + MyChunkTerrainGeneration.Humidity[x, y, z]);
+        for (int i = 0; i<5; i++)
+        {
+            for(int j = 0; j < 5; j++)
+            {
+              for(int k = 0; k < 5; k++)
+                {
+                    int newX = x + i;
+                    int newY = y + j;
+                    int newZ = z + k;
+                    if(newX < 0 || newY < 0 || newZ < 0 || newX >= MyChunkTerrainGeneration.WorldSize.x ||
+                        newY >= MyChunkTerrainGeneration.WorldSize.y || newZ >= MyChunkTerrainGeneration.WorldSize.z)
+                    {
+                        continue;
+                    }
+                    MyChunkTerrainGeneration.Humidity[newX, newY, newZ] += (humidityValue);
+                }
+            }
         }
     }
 }

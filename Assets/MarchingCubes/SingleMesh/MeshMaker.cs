@@ -33,8 +33,8 @@ public class MeshMaker : MonoBehaviour
         _vertices = new List<Vector3>();
         triangles = new List<Triangle>();
         
-        Debug.Log("Mesh Instantiated, _vertices: " + _vertices.Count);
-        Debug.Log("Mesh Instantiated, triangles: " + triangles.Count);
+        //Debug.Log("Mesh Instantiated, _vertices: " + _vertices.Count);
+        //Debug.Log("Mesh Instantiated, triangles: " + triangles.Count);
     }
     
     // TODO: Optimize to reuse vertices
@@ -52,15 +52,15 @@ public class MeshMaker : MonoBehaviour
         _mesh.triangles = Enumerable.Range(0, _vertices.Count).ToArray();
         _mesh.RecalculateNormals();
 
-        if (IncludeCollider)
+        if (IncludeCollider && GetComponent<MeshCollider>() != null)
         {
             GetComponent<MeshCollider>().sharedMesh = _mesh;
         }
         
         _meshFilter.mesh = _mesh;
         
-        Debug.Log("Mesh Finalized, _vertices: " + _vertices.Count);
-        Debug.Log("Mesh Finalized, triangles: " + triangles.Count);
+        //Debug.Log("Mesh Finalized, _vertices: " + _vertices.Count);
+        //Debug.Log("Mesh Finalized, triangles: " + triangles.Count);
     }
     
     // COMPUTE SHADERS //
