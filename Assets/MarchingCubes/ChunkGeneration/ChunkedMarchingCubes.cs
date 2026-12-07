@@ -298,11 +298,11 @@ public class ChunkedMarchingCubes : MonoBehaviour
         int z = Mathf.RoundToInt(position.z);
         MyChunkTerrainGeneration.Humidity[x, y, z] += (humidityValue);
         Debug.Log("humidityValue: " + humidityValue + " at position: " + position + "current value" + MyChunkTerrainGeneration.Humidity[x, y, z]);
-        for (int i = 0; i<5; i++)
+        for (int i = 0; i<3; i++)
         {
-            for(int j = 0; j < 5; j++)
+            for(int j = 0; j < 3; j++)
             {
-              for(int k = 0; k < 5; k++)
+              for(int k = 0; k <3; k++)
                 {
                     int newX = x + i;
                     int newY = y + j;

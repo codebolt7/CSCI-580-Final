@@ -93,7 +93,7 @@ Shader "Custom/MarchingCubes"
 
              
                              
-                half4 water = float4(0.02, 0.208, 0.231,1);
+                half4 water = float4(0.004, 0.11, 0.122,1);
                 //half4 water = float4(0.918, 1, 0.188, 1);
                 half4 sand = float4(0.812, 0.745, 0.502, 1);
                 half4 grass = float4(0.447, 0.549, 0.165, 1); 
@@ -155,16 +155,40 @@ Shader "Custom/MarchingCubes"
                 half4 shadowColor = half4(0.09, 0.149, 0.188,1);
                 float maskStrength = 1.0;
                 float mask = smoothstep(0.5, 0.7, cloudShadowVal);
-                //shadowColor = lerp(landColor, shadowColor, mask);
-                //landColor = lerp(landColor, shadowColor, cloudShadowVal);
-
+                shadowColor = lerp(landColor, shadowColor, mask);
                 //landColor = lerp(landColor, shadowColor, mask);
+
+                landColor = lerp(landColor, shadowColor, mask);
                
                 //blend land + water colors
-                humidityVal = saturate(humidityVal);
-                float waterBlend = lerp(0.0, 0.7, humidityVal);
-                half4 waterColorBlend = lerp(landColor, water, waterBlend);
-                half4 finalColor = lerp(landColor, waterColorBlend, humidityVal);
+                half4 lightWater = half4(0.545, 0.694, 0.71, 1);
+                half4 darkWater = half4(0.012, 0.165, 0.18, 1);
+                half4 darkestWater = half4(0.02, 0.22, 0.231,1);
+                //half4 darkestWater = half4(0.008, 0.098, 0.11, 1);
+                
+                float waterOpacity = lerp(0.0, 0.8, humidityVal);
+                float normalizedHumidity = saturate(humidityVal);
+                //find color of water
+                half4 waterColorBlend;
+                if(humidityVal>= 10.0)
+                {
+                    humidityVal = saturate(humidityVal- 10.0);
+                    waterColorBlend = lerp(darkWater, darkestWater, humidityVal);
+                    
+                }
+                else if (humidityVal>= 1.0)
+                {
+                    humidityVal = saturate(humidityVal);
+                    waterColorBlend = lerp(lightWater, darkWater, humidityVal);
+                }
+                else
+                {
+                    
+                    waterColorBlend = lerp(landColor, lerp(lightWater, darkWater, humidityVal), humidityVal);
+
+                }
+                //blend it with land (opacity)
+                half4 finalColor = lerp(landColor, waterColorBlend, waterOpacity);
                 //half4 finalColor = landColor;
 
                 //PHONG + shadows
